@@ -35,7 +35,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
-    "jsdom": "31.0.1",
+    "jsdom": "31.1.0",
     "kill-port": "2.0.1",
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
