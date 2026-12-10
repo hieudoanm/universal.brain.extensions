@@ -4,7 +4,7 @@
   "private": true,
   "description": "Universal Brain Extensions — open-source extensions for Meta's Universal Brain Model: Studio (desktop), Pipeline (SDK + CLI) and Engine",
   "license": "MIT",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.28.0",
   "engines": {
     "node": "26.15.0"
   },
