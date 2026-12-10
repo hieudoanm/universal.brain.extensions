@@ -1,0 +1,54 @@
+$ prettier --write .
+.prettierrc.json 9ms (unchanged)
+AGENTS.md 31ms
+eslint.config.mts 42ms (unchanged)
+next.config.ts 6ms (unchanged)
+package.json 2ms (unchanged)
+README.md 3ms
+src/app/api/search-index/route.test.ts 8ms (unchanged)
+src/app/api/search-index/route.ts 7ms (unchanged)
+src/app/docs/[[...slug]]/page.test.tsx 11ms
+src/app/docs/[[...slug]]/page.tsx 29ms (unchanged)
+src/app/downloads/page.test.tsx 4ms
+src/app/downloads/page.tsx 6ms
+src/app/error-pages.test.tsx 4ms (unchanged)
+src/app/error.tsx 3ms (unchanged)
+src/app/global-error.tsx 3ms (unchanged)
+src/app/globals.css 21ms (unchanged)
+src/app/layout.test.tsx 5ms
+src/app/layout.tsx 7ms (unchanged)
+src/app/loading.tsx 2ms (unchanged)
+src/app/not-found.tsx 1ms (unchanged)
+src/app/page.test.tsx 8ms
+src/app/page.tsx 23ms
+src/app/sitemap.test.ts 4ms
+src/app/sitemap.ts 4ms (unchanged)
+src/components/molecules/__tests__/theme.test.ts 2ms (unchanged)
+src/components/molecules/CTA.test.tsx 3ms
+src/components/molecules/CTA.tsx 4ms (unchanged)
+src/components/molecules/DocsSearch.test.tsx 7ms (unchanged)
+src/components/molecules/DocsSearch.tsx 16ms (unchanged)
+src/components/molecules/Features.test.tsx 2ms (unchanged)
+src/components/molecules/Features.tsx 3ms (unchanged)
+src/components/molecules/Footer.test.tsx 2ms
+src/components/molecules/Footer.tsx 2ms (unchanged)
+src/components/molecules/Hero.test.tsx 3ms
+src/components/molecules/Hero.tsx 4ms (unchanged)
+src/components/molecules/Navbar.test.tsx 3ms (unchanged)
+src/components/molecules/Navbar.tsx 22ms (unchanged)
+src/components/molecules/SectionHead.tsx 6ms (unchanged)
+src/components/molecules/Terminal.test.tsx 18ms
+src/components/molecules/Terminal.tsx 26ms (unchanged)
+src/components/molecules/ThemeToggle.test.tsx 3ms (unchanged)
+src/components/molecules/ThemeToggle.tsx 7ms (unchanged)
+src/components/templates/DetailsAutoClose.tsx 4ms (unchanged)
+src/components/templates/DownloadsTemplate.test.tsx 15ms
+src/components/templates/DownloadsTemplate.tsx 26ms (unchanged)
+src/lib/docs.fixtures.test.ts 15ms (unchanged)
+src/lib/docs.test.ts 7ms (unchanged)
+src/lib/docs.ts 49ms (unchanged)
+src/lib/sections.test.ts 3ms (unchanged)
+src/lib/sections.ts 2ms (unchanged)
+src/test-setup.ts 1ms (unchanged)
+tsconfig.json 2ms (unchanged)
+vitest.config.ts 4ms
