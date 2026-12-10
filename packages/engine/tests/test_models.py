@@ -250,3 +250,30 @@ def test_inference_run_dirs_are_immutable_and_manifested(tmp_path, monkeypatch):
     assert meta["sfreq_warning"] is None  # fake file → sfreq unknown
     assert set(meta["manifest"]) == {"tokens", "pooled"}
     assert len(meta["manifest"]["pooled"]["sha256"]) == 64
+
+
+def test_inference_writes_structured_manifest(tmp_path, monkeypatch):
+    """§5.1: manifest.json records reproducibility-level provenance."""
+    rec = tmp_path / "rec.fif"
+    rec.write_bytes(b"fake")
+    _stub_models(monkeypatch, np.zeros((1, 1, 2)))
+
+    res = inference.run_inference(str(rec), "tiny", "eeg", starts=[0.0])
+    doc = json.loads(Path(res["manifest_path"]).read_text())
+
+    assert doc["manifest_version"] == 1
+    assert doc["run_id"] == res["run_id"]
+    # honest reproducibility level — configuration, not bitwise
+    assert doc["reproducibility"]["level"] == "configuration"
+    # input referenced by checksum, not duplicated
+    assert len(doc["input"]["sha256"]) == 64
+    assert doc["input"]["size_bytes"] == rec.stat().st_size
+    assert doc["model"]["size"] == "tiny" and doc["model"]["device"] == "eeg"
+    assert doc["preprocessing"]["n_windows"] == 1
+    assert doc["preprocessing"]["starts_s"] == [0.0]
+    assert doc["software"]["python"]
+    assert "git_commit" in doc["software"]
+    assert doc["execution"]["compute_device"] == "cpu"
+    assert set(doc["artifacts"]) == {"tokens", "pooled"}
+    # inspect of a fake file is best-effort, never fatal
+    assert "signal" in doc and "windowing" in doc and "events" in doc

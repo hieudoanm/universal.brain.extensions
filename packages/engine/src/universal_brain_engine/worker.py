@@ -146,6 +146,11 @@ METHODS: dict[str, Handler] = {
         samples=p.get("samples"),
         timeout=p.get("timeout", 1.0),
     ),
+    "stream.read_new": lambda p: streaming_api.read_new(
+        p["stream_id"],
+        samples=p.get("samples"),
+        timeout=p.get("timeout", 1.0),
+    ),
     "stream.infer": lambda p: streaming_api.infer(
         p["stream_id"],
         p["size"],
@@ -153,6 +158,7 @@ METHODS: dict[str, Handler] = {
         window_s=p.get("window_s"),
         overlap=p.get("overlap", 0.0),
         max_wait_s=p.get("max_wait_s", 30.0),
+        gap_policy=p.get("gap_policy", "split"),
     ),
     "stream.disconnect": lambda p: streaming_api.disconnect(p["stream_id"]),
     # analytics.* / brain.*
@@ -201,6 +207,7 @@ METHODS: dict[str, Handler] = {
         groups=p.get("groups"),
         cv_folds=p.get("cv_folds", 0),
         embargo_windows=p.get("embargo_windows", 0),
+        validation=p.get("validation"),
         cancel_cb=_check_cancel,
     ),
     "experiments.list": lambda p: experiments_api.list_experiments(p["project_root"]),

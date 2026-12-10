@@ -4,28 +4,43 @@ Adapters are optional installs, so tests inject a fake source class via
 ``_source_class`` rather than faking whole adapter packages.
 """
 
+import threading
+import time
 from typing import ClassVar
 
 import numpy as np
 import pytest
 from universal_brain_contract import RingBuffer, StreamChunk
+from universal_brain_contract.consumer import StreamConsumer
 
 from universal_brain_engine.models import streaming
 
 
 class FakeSource:
-    """Minimal Source-interface stand-in that replays canned chunks."""
+    """Minimal Source-interface stand-in that streams canned chunks."""
 
-    def __init__(self, sfreq=100.0, n_ch=4, chunk_samples=50, **_kw):
+    def __init__(
+        self,
+        sfreq=100.0,
+        n_ch=4,
+        chunk_samples=50,
+        auto_feed=True,
+        feed_interval=0.01,
+        **_kw,
+    ):
         self._sfreq = sfreq
         self._n_ch = n_ch
         self._chunk_samples = chunk_samples
+        self._auto_feed = auto_feed
+        self._feed_interval = feed_interval
         self._buf = RingBuffer(max_samples=10000)
         self._state = "idle"
         self._error = None
         self.started = False
         self.stopped = False
         self._t = 0.0
+        self._feed_stop: threading.Event | None = None
+        self._feed_thread: threading.Thread | None = None
 
     # metadata ---------------------------------------------------------
     @property
@@ -60,12 +75,28 @@ class FakeSource:
     def start(self):
         self.started = True
         self._state = "running"
+        if self._auto_feed:
+            self._feed_stop = threading.Event()
+            self._feed_thread = threading.Thread(
+                target=self._feed, daemon=True, name="fake-source-feed"
+            )
+            self._feed_thread.start()
 
     def stop(self):
         self.stopped = True
         self._state = "stopped"
+        if self._feed_stop is not None:
+            self._feed_stop.set()
+        if self._feed_thread is not None:
+            self._feed_thread.join(timeout=1.0)
+            self._feed_thread = None
 
     # streaming ----------------------------------------------------------
+    def _feed(self):
+        while self._feed_stop is not None and not self._feed_stop.is_set():
+            self._push_sine()
+            self._feed_stop.wait(self._feed_interval)
+
     def _push_sine(self):
         data = np.random.default_rng(0).normal(size=(self._n_ch, self._chunk_samples))
         ts = self._t + np.arange(self._chunk_samples) / self._sfreq
@@ -90,6 +121,20 @@ class FakeSource:
             source_id="fake",
         )
 
+    def consumer(self):
+        return StreamConsumer(buffer_fn=lambda: self._buf, meta_fn=self._meta)
+
+    def _meta(self):
+        return {
+            "sampling_rate": self._sfreq,
+            "channel_names": list(self.channel_names),
+            "channel_types": list(self.channel_types),
+            "units": list(self.channel_units),
+            "events": [],
+            "source_id": "fake",
+            "metadata": {},
+        }
+
 
 @pytest.fixture
 def fake_adapter(monkeypatch):
@@ -101,13 +146,13 @@ def fake_adapter(monkeypatch):
 
 def test_adapters_reports_availability():
     res = streaming.adapters()
-    assert set(res["adapters"]) == {"lsl", "brainflow", "openbci"}
+    assert set(res["adapters"]) == {"lsl", "lsl-coord", "brainflow", "openbci"}
     for info in res["adapters"].values():
         assert "available" in info and "install" in info
 
 
 def test_connect_state_read_disconnect(fake_adapter):
-    res = streaming.connect("lsl", {"stream_name": "test"})
+    res = streaming.connect("lsl", {"stream_name": "test", "auto_feed": False})
     assert res["stream_id"].startswith("lsl_")
     assert res["state"] == "running"
     assert res["sfreq"] == 100.0
@@ -180,14 +225,70 @@ def test_infer_stream_window(fake_adapter, monkeypatch):
 
 
 def test_infer_times_out_without_data(fake_adapter):
+    res = streaming.connect("lsl", {"auto_feed": False})
+    sid = res["stream_id"]
+    with pytest.raises(TimeoutError, match="no complete"):
+        streaming.infer(sid, "tiny", "eeg", window_s=8.0, max_wait_s=0.2)
+    streaming.disconnect(sid)
+
+
+def test_read_new_delivers_each_sample_once(fake_adapter):
+    """M1: incremental reads never redeliver; snapshots don't consume."""
+    res = streaming.connect("lsl")
+    sid = res["stream_id"]
+    src = streaming._sessions[sid]["source"]
+
+    # let the feeder accumulate a backlog
+    deadline = time.monotonic() + 2.0
+    while src.buffer.size < 200 and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+    # snapshot read does not consume the consumer cursor
+    snap = streaming.read(sid, samples=10)
+    assert snap["chunk"]["n_samples"] == 10
+
+    first = streaming.read_new(sid, timeout=1.0)
+    assert first["read"] is not None
+    n_first = first["read"]["chunk"]["n_samples"]
+    assert first["read"]["next_sequence"] == n_first
+    assert first["read"]["first_sequence"] == 0
+    assert first["read"]["contiguous"] is True
+
+    second = streaming.read_new(sid, timeout=0.3)
+    if second["read"] is not None:
+        # only samples appended after the first read — never a replay
+        assert second["read"]["first_sequence"] == first["read"]["next_sequence"]
+        assert second["read"]["chunk"]["n_samples"] > 0
+    streaming.disconnect(sid)
+
+
+def test_infer_consumes_each_sample_once(fake_adapter, monkeypatch):
+    """M1 acceptance core: infer windows see disjoint sample ranges."""
     res = streaming.connect("lsl")
     sid = res["stream_id"]
 
-    class Silent(FakeSource):
-        def read_chunk(self, n_samples=None, timeout=1.0):
-            return None
+    seen = []
 
-    streaming._sessions[sid]["source"] = Silent()
-    with pytest.raises(TimeoutError, match="no complete"):
-        streaming.infer(sid, "tiny", "eeg", window_s=8.0, max_wait_s=0.2)
+    def fake_infer(chunk, size, device, **kw):
+        seen.append(chunk.timestamps[0] if chunk.timestamps is not None else 0.0)
+        return {
+            "tokens": np.zeros((1, 3, 8), dtype=np.float32),
+            "pooled": np.ones((1, 8), dtype=np.float32),
+            "token_dim": 8,
+            "device": device,
+            "model_size": size,
+            "window_duration_s": kw.get("duration") or 8.0,
+            "sfreq": chunk.sampling_rate,
+            "n_channels": chunk.n_channels,
+            "compute_device": "cpu",
+            "torch_version": "test",
+            "latency": {"total_s": 0.01},
+        }
+
+    monkeypatch.setattr("universal_brain_engine.models.stream.infer_chunk", fake_infer)
+    streaming.infer(sid, "tiny", "eeg", window_s=0.2, overlap=0.0, max_wait_s=5.0)
+    streaming.infer(sid, "tiny", "eeg", window_s=0.2, overlap=0.0, max_wait_s=5.0)
+    # successive windows must not share their first timestamp — no replay
+    assert len(seen) == 2
+    assert seen[1] > seen[0]
     streaming.disconnect(sid)

@@ -201,6 +201,38 @@ def test_state_transitions_and_error_reporting(fake_pylsl):
     assert src.state == "stopped"
 
 
+def test_consumer_read_new_is_incremental():
+    """M1: consumer().read_new delivers each sample once; snapshots don't consume."""
+    src = LslSource()
+    src._push(np.ones((3, 10), dtype=np.float32), np.arange(10.0))
+    cons = src.consumer()
+    r1 = cons.read_new(timeout=0.2)
+    assert r1.chunk.data.shape == (3, 10)
+    assert r1.chunk.timestamps is not None
+    assert r1.first_sequence == 0 and r1.next_sequence == 10
+    assert r1.contiguous and r1.dropped_samples == 0
+
+    # snapshot read_chunk must not move the consumer cursor
+    snap = src.read_chunk(5, timeout=0.05)
+    assert snap is not None and snap.n_samples == 5
+    assert cons.read_new(timeout=0.05) is None
+
+    src._push(np.zeros((3, 5), dtype=np.float32), np.arange(10.0, 15.0))
+    r2 = cons.read_new(timeout=0.2)
+    assert r2.first_sequence == 10 and r2.next_sequence == 15
+    assert r2.chunk.n_samples == 5
+
+
+def test_consumers_are_independent():
+    src = LslSource()
+    src._push(np.ones((3, 10), dtype=np.float32), np.arange(10.0))
+    a, b = src.consumer(), src.consumer()
+    ra = a.read_new(timeout=0.2)
+    rb = b.read_new(timeout=0.2)
+    assert ra.next_sequence == rb.next_sequence == 10
+    assert b.read_new(timeout=0.05) is None
+
+
 def test_pump_error_is_observable(fake_pylsl, monkeypatch):
     class BrokenInlet(FakeInlet):
         def pull_chunk(self, timeout=0.0, max_samples=0):

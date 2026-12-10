@@ -195,3 +195,23 @@ def test_pump_error_is_observable(fake_shim, monkeypatch):
         assert isinstance(src.last_error, OSError)
     finally:
         src.stop()
+
+
+def test_consumer_read_new_is_incremental():
+    """M1: consumer().read_new delivers each sample once."""
+    src = BrainflowSource(0)
+    src._sfreq = 250.0
+    src._n_channels = 8
+    src._push(np.ones((8, 10), dtype=np.float32))
+    cons = src.consumer()
+    r1 = cons.read_new(timeout=0.2)
+    assert r1.chunk.data.shape == (8, 10)
+    assert r1.chunk.timestamps is None  # BrainFlow has no per-sample ts
+    assert r1.first_sequence == 0 and r1.next_sequence == 10
+
+    src.read_chunk(5, timeout=0.05)  # snapshot must not consume
+    assert cons.read_new(timeout=0.05) is None
+
+    src._push(np.zeros((8, 5), dtype=np.float32))
+    r2 = cons.read_new(timeout=0.2)
+    assert r2.first_sequence == 10 and r2.next_sequence == 15

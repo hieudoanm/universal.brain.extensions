@@ -195,6 +195,7 @@ def _run_stage(
             groups=params.get("groups"),
             cv_folds=params.get("cv_folds", 0),
             embargo_windows=params.get("embargo_windows", 0),
+            validation=params.get("validation"),
         )
 
     raise ValueError(

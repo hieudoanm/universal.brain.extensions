@@ -9,7 +9,8 @@ install hint when the package is missing.
 Session lifecycle::
 
     stream.connect(adapter="lsl", stream_name="...", ...) → {stream_id, ...}
-    stream.read(stream_id)            → StreamChunk as JSON-safe dict
+    stream.read(stream_id)            → newest-window snapshot (non-consuming)
+    stream.read_new(stream_id)        → incremental read, each sample once
     stream.state(stream_id)           → §11.4 status (state, sfreq, drops…)
     stream.infer(stream_id, size, device, …) → windower → infer_chunk
     stream.disconnect(stream_id)
@@ -31,6 +32,7 @@ import numpy as np
 
 _ADAPTERS = {
     "lsl": ("universal_brain_lsl", "LslSource"),
+    "lsl-coord": ("universal_brain_lsl", "LslCoordinator"),
     "brainflow": ("universal_brain_brainflow", "BrainflowSource"),
     "openbci": ("universal_brain_openbci", "OpenBCISource"),
 }
@@ -83,6 +85,8 @@ def connect(adapter: str, params: dict[str, Any] | None = None) -> dict[str, Any
             "adapter": adapter,
             "source": source,
             "windower": None,
+            "consumer": None,
+            "stream_dropped": 0,
             "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         }
     return _info(stream_id)
@@ -118,7 +122,8 @@ def state(stream_id: str) -> dict[str, Any]:
     """§11.4 status snapshot — the UI must show real adapter state, never
     assume acquisition is healthy."""
     info = _info(stream_id)
-    src = _session(stream_id)["source"]
+    sess = _session(stream_id)
+    src = sess["source"]
     buf = getattr(src, "buffer", None)
     info["buffer"] = None
     if buf is not None:
@@ -126,7 +131,21 @@ def state(stream_id: str) -> dict[str, Any]:
             "samples": getattr(buf, "size", None),
             "dropped": getattr(buf, "dropped", 0),
         }
+    consumer = sess.get("consumer")
+    info["consumer_next_sequence"] = (
+        consumer.next_sequence if consumer is not None else None
+    )
+    info["stream_dropped_samples"] = sess.get("stream_dropped", 0)
     return info
+
+
+def _consumer(sess: dict[str, Any]):
+    """Lazily bind the session's incremental consumer to the source."""
+    consumer = sess.get("consumer")
+    if consumer is None:
+        consumer = sess["source"].consumer()
+        sess["consumer"] = consumer
+    return consumer
 
 
 def _chunk_json(chunk) -> dict[str, Any]:
@@ -155,12 +174,46 @@ def _chunk_json(chunk) -> dict[str, Any]:
 
 
 def read(stream_id: str, samples: int | None = None, timeout: float = 1.0):
-    """Read the newest chunk; ``samples`` bounds the window length."""
+    """Read the newest chunk; ``samples`` bounds the window length.
+
+    Snapshot semantics — non-consuming; safe for monitoring. For
+    inference use ``read_new`` (or ``infer``) so samples are not
+    reprocessed."""
     src = _session(stream_id)["source"]
     chunk = src.read_chunk(samples, timeout=timeout)
     if chunk is None:
         return {"chunk": None, "state": state(stream_id)}
     return {"chunk": _chunk_json(chunk), "state": state(stream_id)}
+
+
+def read_new(stream_id: str, samples: int | None = None, timeout: float = 1.0):
+    """Incremental read — returns only samples this stream's consumer has
+    not seen before (Reliable Streaming M1).
+
+    First call delivers the retained backlog; later calls continue exactly
+    where the last stopped. ``dropped_samples``/``contiguous`` report
+    buffer-overflow gaps honestly. Independent of ``stream.read`` —
+    monitoring snapshots do not consume the inference cursor.
+    """
+    sess = _session(stream_id)
+    consumer = _consumer(sess)
+    read = consumer.read_new(
+        n_samples=None if samples is None else int(samples),
+        timeout=float(timeout),
+    )
+    if read is None:
+        return {"read": None, "state": state(stream_id)}
+    sess["stream_dropped"] = sess.get("stream_dropped", 0) + read.dropped_samples
+    return {
+        "read": {
+            "first_sequence": read.first_sequence,
+            "next_sequence": read.next_sequence,
+            "dropped_samples": read.dropped_samples,
+            "contiguous": read.contiguous,
+            "chunk": _chunk_json(read.chunk),
+        },
+        "state": state(stream_id),
+    }
 
 
 def infer(
@@ -171,13 +224,17 @@ def infer(
     window_s: float | None = None,
     overlap: float = 0.0,
     max_wait_s: float = 30.0,
+    gap_policy: str = "split",
 ) -> dict[str, Any]:
     """Pull stream chunks until a full window is available, then run
     ``infer_chunk`` (processor → encoder → pooled embedding).
 
     The windower persists per session so successive calls slide by
-    ``window_s * (1 - overlap)``. Returns pooled embedding as a flat list
-    plus the §6.4 latency breakdown — token tensors stay in-process.
+    ``window_s * (1 - overlap)``. Chunks come from the session's
+    incremental consumer (``read_new``) — each sample reaches the
+    windower exactly once, never reprocessed from overlapping snapshots.
+    Returns pooled embedding as a flat list plus the §6.4 latency
+    breakdown — token tensors stay in-process.
     """
     from universal_brain_contract import StreamChunk
 
@@ -195,15 +252,23 @@ def infer(
     win_s = float(window_s or MODALITIES[device]["window_s"])
 
     windower = sess.get("windower")
-    if windower is None or windower.window_s != win_s or windower.overlap != overlap:
-        windower = StreamWindower(win_s, float(sfreq), overlap=overlap)
+    if (
+        windower is None
+        or windower.window_s != win_s
+        or windower.overlap != overlap
+        or windower.gap_policy != gap_policy
+    ):
+        windower = StreamWindower(
+            win_s, float(sfreq), overlap=overlap, gap_policy=gap_policy
+        )
         sess["windower"] = windower
 
+    consumer = _consumer(sess)
     deadline = time.monotonic() + max_wait_s
     window = None
     while window is None:
-        chunk = src.read_chunk(timeout=0.5)
-        if chunk is None:
+        read = consumer.read_new(timeout=0.5)
+        if read is None:
             if time.monotonic() > deadline:
                 raise TimeoutError(
                     f"no complete {win_s}s window within {max_wait_s}s "
@@ -211,8 +276,10 @@ def infer(
                     f"dropped={windower.dropped_samples})"
                 )
             continue
+        sess["stream_dropped"] = sess.get("stream_dropped", 0) + read.dropped_samples
+        chunk = read.chunk
         if not isinstance(chunk, StreamChunk):
-            # adapters may return a validated StreamChunk already; be liberal
+            # be liberal with foreign chunk-likes
             chunk = StreamChunk(
                 data=np.asarray(chunk[0] if isinstance(chunk, tuple) else chunk),
                 sampling_rate=float(sfreq),
@@ -235,6 +302,10 @@ def infer(
             "emitted_windows": windower.emitted_windows,
             "dropped_samples": windower.dropped_samples,
             "buffered_samples": windower.buffered_samples,
+            "stream_dropped_samples": sess.get("stream_dropped", 0),
+            "mode": windower.resolved_mode,
+            "rejected_windows": windower.rejected_windows,
+            "timing_anomalies": windower.timing_anomalies,
         },
         "adapter": _info(stream_id),
     }

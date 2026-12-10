@@ -90,6 +90,143 @@ def _ub_version() -> str | None:
         return None
 
 
+def _engine_version() -> str | None:
+    try:
+        from importlib.metadata import version
+
+        return version("universal-brain-engine")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _git_commit() -> str | None:
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            cwd=Path(__file__).resolve().parents[3],
+        )
+        return out.stdout.strip() or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _signal_info(path: Path) -> dict[str, Any]:
+    """Best-effort channel/signal metadata for the manifest."""
+    try:
+        from universal_brain_engine.datasets.recordings import inspect
+
+        info = inspect(str(path))
+        return {
+            "format": info.get("format"),
+            "sfreq": info.get("sfreq"),
+            "n_channels": info.get("n_channels"),
+            "channel_names": info.get("channel_names"),
+            "channel_types": info.get("channel_types"),
+            "channel_units": info.get("channel_units"),
+            "n_annotations": info.get("n_annotations"),
+        }
+    except Exception:  # noqa: BLE001 — provenance is best-effort
+        return {"note": "recording inspect unavailable"}
+
+
+def _provenance_manifest(
+    *,
+    path: Path,
+    run_id: str,
+    size: str,
+    device: str,
+    starts: list[float],
+    duration: float,
+    sfreq: float | None,
+    modality_hint: str | None,
+    modality_mismatch: bool,
+    sfreq_warning: str | None,
+    encoder_device: str,
+    torch_version: str,
+    artifacts: dict[str, Any],
+    created_at: str,
+) -> dict[str, Any]:
+    """§5.1 structured provenance manifest (``manifest_version`` 1).
+
+    Distinguishes reproducibility levels honestly: this manifest supports
+    *configuration* and *scientific* reproducibility; bitwise identity is
+    not promised across hardware/backends.
+    """
+    import platform
+
+    return {
+        "manifest_version": 1,
+        "run_id": run_id,
+        "created_at": created_at,
+        "reproducibility": {
+            "level": "configuration",
+            "note": (
+                "records everything needed to reconstruct the analysis; "
+                "bitwise-identical outputs are not guaranteed across "
+                "hardware or numerical backends"
+            ),
+        },
+        "input": {
+            "path": str(path),
+            "sha256": _sha256(path),
+            "format": path.suffix.lower().lstrip("."),
+            "size_bytes": path.stat().st_size,
+            "sfreq": sfreq,
+            "modality_hint": modality_hint,
+            "modality_mismatch": modality_mismatch,
+            "sfreq_warning": sfreq_warning,
+        },
+        "model": {
+            "size": size,
+            "device": device,
+            "universal_brain_version": _ub_version(),
+            "checkpoint_revision": None,
+            "checkpoint_note": (
+                "checkpoint revision/hash is not exposed by the UB loader"
+            ),
+        },
+        "preprocessing": {
+            "processor": "universal-brain Processor",
+            "starts_s": starts,
+            "window_duration_s": duration,
+            "n_windows": len(starts),
+        },
+        "signal": _signal_info(path),
+        "windowing": {
+            "mode": "explicit_starts",
+            "window_duration_s": duration,
+            "timing_mode": "sample_count",
+            "gap_policy": None,
+        },
+        "events": {
+            "policy": None,
+            "note": (
+                "file inference carries no live events; experiments align "
+                "recording annotations to windows downstream"
+            ),
+        },
+        "software": {
+            "python": platform.python_version(),
+            "torch": torch_version,
+            "numpy": __import__("numpy").__version__,
+            "engine": _engine_version(),
+            "git_commit": _git_commit(),
+        },
+        "execution": {
+            "compute_device": encoder_device,
+            "dtype": "float32",
+            "deterministic": False,
+        },
+        "artifacts": artifacts,
+    }
+
+
 def run_inference(
     recording_path: str,
     size: str,
@@ -223,6 +360,26 @@ def run_inference(
         )
     )
 
+    # §5.1: structured, versioned provenance manifest. References the input
+    # by checksum/path — large data is never duplicated into the manifest.
+    manifest_doc = _provenance_manifest(
+        path=path,
+        run_id=run_id,
+        size=size,
+        device=device,
+        starts=starts,
+        duration=duration,
+        sfreq=sfreq,
+        modality_hint=modality_hint,
+        modality_mismatch=modality_mismatch,
+        sfreq_warning=sfreq_warning,
+        encoder_device=str(encoder_device),
+        torch_version=torch.__version__,
+        artifacts=manifest,
+        created_at=_time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    )
+    (out_dir / "manifest.json").write_text(json.dumps(manifest_doc, indent=2))
+
     prog("done", 1.0, str(out_dir))
     return {
         "recording": str(path),
@@ -241,6 +398,7 @@ def run_inference(
         "sfreq": sfreq,
         "sfreq_warning": sfreq_warning,
         "run_id": run_id,
+        "manifest_path": str(out_dir / "manifest.json"),
         "torch_version": torch.__version__,
         "tokens_path": str(tokens_path),
         "pooled_path": str(pooled_path),

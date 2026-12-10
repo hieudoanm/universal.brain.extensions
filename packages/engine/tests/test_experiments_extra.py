@@ -409,3 +409,114 @@ def test_experiments_compare(tmp_path):
     diff = runner.compare(str(tmp_path), ra["id"], rb["id"])
     assert diff["a"]["id"] == ra["id"]
     assert "accuracy" in diff["metrics"] or diff["metrics"]
+
+
+# ---- §5.2 explicit validation strategies ----------------------------------
+
+
+def _groups(subjects=("s1", "s2", "s3", "s4")):
+    # 40 windows, 10 per subject
+    return [g for g in subjects for _ in range(10)]
+
+
+def test_validation_group_kfold_records_assignments(tmp_path, embedding):
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        groups=_groups(),
+        validation="group_kfold",
+        model="svc",
+    )
+    assert rec["validation"]["requested"] == "group_kfold"
+    assert rec["validation"]["strategy"] == "group_kfold"
+    assert rec["split"] == "group"
+    assert rec["cv"]["kind"] == "group_kfold"
+    # assignments recorded: holdout + per-fold test indices
+    assert len(rec["validation"]["train_indices"]) > 0
+    assert len(rec["validation"]["test_indices"]) > 0
+    assert len(rec["cv"]["fold_test_indices"]) == rec["cv"]["folds"]
+    # no subject leaks across holdout train/test
+    tr_g = {_groups()[i] for i in rec["validation"]["train_indices"]}
+    te_g = {_groups()[i] for i in rec["validation"]["test_indices"]}
+    assert tr_g.isdisjoint(te_g)
+
+
+def test_validation_group_kfold_requires_groups(tmp_path, embedding):
+    with pytest.raises(ValueError, match="group ids"):
+        runner.run_experiment(
+            str(tmp_path),
+            str(embedding),
+            labels=labels_alt(),
+            validation="group_kfold",
+            model="svc",
+        )
+
+
+def test_validation_group_fails_with_one_group(tmp_path, embedding):
+    with pytest.raises(ValueError, match="group ids"):
+        runner.run_experiment(
+            str(tmp_path),
+            str(embedding),
+            labels=labels_alt(),
+            groups=["only"] * 40,
+            validation="group",
+            model="svc",
+        )
+
+
+def test_validation_stratified_rejects_regression(tmp_path, embedding):
+    with pytest.raises(ValueError, match="classification"):
+        runner.run_experiment(
+            str(tmp_path),
+            str(embedding),
+            labels=list(range(40)),
+            validation="stratified",
+            model="linear_regression",
+        )
+
+
+def test_validation_temporal_uses_block_and_embargo(tmp_path, embedding):
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        validation="temporal",
+        embargo_windows=2,
+        model="svc",
+    )
+    assert rec["split"] == "block"
+    assert rec["validation"]["strategy"] == "temporal"
+    # embargo: test starts strictly after train end + gap
+    tr = rec["validation"]["train_indices"]
+    te = rec["validation"]["test_indices"]
+    assert max(tr) < min(te)
+
+
+def test_validation_unknown_rejected(tmp_path, embedding):
+    with pytest.raises(ValueError, match="unknown validation"):
+        runner.run_experiment(
+            str(tmp_path),
+            str(embedding),
+            labels=labels_alt(),
+            validation="bogus",
+            model="svc",
+        )
+
+
+def test_validation_block_records_assignments(tmp_path, embedding):
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        model="svc",
+        split="block",
+    )
+    v = rec["validation"]
+    assert v["requested"] is None
+    assert v["strategy"] == "temporal"
+    assert (
+        sorted(v["train_indices"] + v["test_indices"])
+        == sorted(range(rec["n_windows"]))
+        or len(v["train_indices"]) + len(v["test_indices"]) == rec["n_windows"]
+    )

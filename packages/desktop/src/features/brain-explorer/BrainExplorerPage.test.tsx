@@ -20,6 +20,7 @@ vi.mock('@react-three/fiber', () => ({
   Canvas: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="gl-canvas">{children}</div>
   ),
+  useFrame: () => {},
 }));
 
 vi.mock('@react-three/drei', () => ({
@@ -109,25 +110,18 @@ describe('BrainExplorerPage', () => {
     expect(await screen.findByText('Error: no positions')).toBeInTheDocument();
   });
 
-  it('fetches the cortex atlas once on toggle', async () => {
+  it('fetches the cortex atlas once for the particle cortex', async () => {
     useProjectStore.setState({ current: project() });
     mockEngine();
     render(<BrainExplorerPage />);
     await screen.findByTestId('gl-canvas');
-    const toggle = screen.getByRole('checkbox');
-    await userEvent.click(toggle);
-    expect(
-      await screen.findByText(/Cortex \(loading atlas…\)|Cortex/)
-    ).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(callMock).toHaveBeenCalledWith('brain.surfaces', {
         mesh: 'fsaverage5',
       })
     );
-    const surfacesCalls = callMock.mock.calls.filter(
-      ([m]) => m === 'brain.surfaces'
-    );
-    expect(surfacesCalls).toHaveLength(1);
+    const toggle = screen.getByRole('checkbox');
+    await userEvent.click(toggle);
     await userEvent.click(toggle);
     expect(
       callMock.mock.calls.filter(([m]) => m === 'brain.surfaces')

@@ -595,6 +595,6 @@ jobs:
         uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: latest
-          name: Universal Brain Studio (latest)
+          name: Universal Brain Extensions (latest)
           body_path: RELEASE.md
           files: dist/*

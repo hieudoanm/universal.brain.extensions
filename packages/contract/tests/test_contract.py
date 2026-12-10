@@ -152,3 +152,141 @@ def test_ringbuffer_mismatched_timestamps_dropped():
     data, ts = buf.newest()
     assert data.shape == (1, 5)
     assert ts is None
+
+
+# ---- Cursor / StreamConsumer (Reliable Streaming M1) ---------------------
+
+
+def test_cursor_no_redelivery():
+    from universal_brain_contract import RingBuffer
+
+    buf = RingBuffer()
+    buf.append(np.ones((1, 10)))
+    cur = buf.new_cursor()
+    r1 = cur.read_new()
+    assert r1.first_sequence == 0 and r1.next_sequence == 10
+    assert r1.contiguous and r1.dropped_samples == 0
+    buf.append(np.zeros((1, 5)))
+    r2 = cur.read_new()
+    assert r2.first_sequence == 10 and r2.next_sequence == 15
+    assert cur.read_new() is None  # nothing new
+
+
+def test_cursors_are_independent():
+    from universal_brain_contract import RingBuffer
+
+    buf = RingBuffer()
+    buf.append(np.ones((1, 10)))
+    a, b = buf.new_cursor(), buf.new_cursor()
+    ra = a.read_new()
+    assert ra.next_sequence == 10
+    rb = b.read_new()  # second consumer still gets the full backlog
+    assert rb.first_sequence == 0 and rb.next_sequence == 10
+
+
+def test_cursor_reports_overflow_gap():
+    from universal_brain_contract import RingBuffer
+
+    # cursor survives eviction → contiguous read from its position
+    buf = RingBuffer(max_samples=25)
+    buf.append(np.ones((1, 10)))  # seq 0..9
+    cur = buf.new_cursor()
+    assert cur.read_new().next_sequence == 10
+    buf.append(np.zeros((1, 20)))  # seq 10..29; oldest retained becomes 5
+    r = cur.read_new()
+    assert r.first_sequence == 10 and r.next_sequence == 30
+    assert r.contiguous and r.dropped_samples == 0
+    assert r.data.shape == (1, 20)
+
+    # a cursor bound before eviction reports the gap honestly
+    buf2 = RingBuffer(max_samples=10)
+    buf2.append(np.ones((1, 10)))  # seq 0..9
+    cur2 = buf2.new_cursor()
+    cur2.read_new()  # binds cursor at next_sequence=10
+    buf2.append(np.zeros((1, 20)))  # seq 10..29; buffer keeps only 20..29
+    r2 = cur2.read_new()
+    assert r2.dropped_samples == 10
+    assert r2.contiguous is False
+    assert r2.first_sequence == 20  # starts at oldest retained, gap reported
+
+
+def test_cursor_n_samples_limits_read():
+    from universal_brain_contract import RingBuffer
+
+    buf = RingBuffer()
+    buf.append(np.ones((1, 10)))
+    cur = buf.new_cursor()
+    r = cur.read_new(4)
+    assert r.data.shape == (1, 4)
+    assert r.next_sequence == 4
+    r2 = cur.read_new(4)
+    assert r2.first_sequence == 4
+
+
+def test_cursor_clear_raises_reset():
+    from universal_brain_contract import RingBuffer, StreamResetError
+
+    buf = RingBuffer()
+    buf.append(np.ones((1, 5)))
+    cur = buf.new_cursor()
+    cur.read_new()
+    buf.clear()
+    buf.append(np.zeros((1, 5)))
+    with pytest.raises(StreamResetError):
+        cur.read_new()
+
+
+def test_cursor_read_carries_timestamps():
+    from universal_brain_contract import RingBuffer
+
+    buf = RingBuffer()
+    buf.append(np.ones((1, 5)), np.arange(5.0))
+    buf.append(np.ones((1, 5)) * 2, np.arange(5.0, 10.0))
+    r = buf.new_cursor().read_new()
+    assert r.data.shape == (1, 10)
+    assert r.timestamps is not None
+    assert r.timestamps[-1] == pytest.approx(9.0)
+    assert r.first_sequence == 0 and r.next_sequence == 10
+
+
+def test_stream_consumer_wraps_reads():
+    from universal_brain_contract import RingBuffer, StreamRead
+    from universal_brain_contract.consumer import StreamConsumer
+
+    buf = RingBuffer()
+    buf.append(np.ones((2, 8)))
+    meta = {
+        "sampling_rate": 100.0,
+        "channel_names": ["a", "b"],
+        "channel_types": ["eeg", "eeg"],
+        "units": ["V", "V"],
+        "events": [],
+        "source_id": "test",
+        "metadata": {"k": "v"},
+    }
+    consumer = StreamConsumer(buffer_fn=lambda: buf, meta_fn=lambda: meta)
+    read = consumer.read_new(timeout=0.2)
+    assert isinstance(read, StreamRead)
+    assert read.chunk.n_samples == 8
+    assert read.chunk.sampling_rate == 100.0
+    assert read.chunk.source_id == "test"
+    assert read.chunk.metadata == {"k": "v"}
+    assert read.next_sequence == 8
+    assert consumer.next_sequence == 8
+    assert consumer.read_new(timeout=0.05) is None  # caught up
+
+
+def test_stream_consumer_reset_on_new_buffer():
+    from universal_brain_contract import RingBuffer, StreamResetError
+    from universal_brain_contract.consumer import StreamConsumer
+
+    buf = RingBuffer()
+    buf.append(np.ones((1, 5)))
+    current = {"buf": buf}
+    consumer = StreamConsumer(buffer_fn=lambda: current["buf"], meta_fn=dict)
+    consumer.read_new(timeout=0.2)
+    # simulate source restart: a *different* buffer object
+    current["buf"] = RingBuffer()
+    current["buf"].append(np.zeros((1, 5)))
+    with pytest.raises(StreamResetError, match="restarted"):
+        consumer.read_new(timeout=0.2)

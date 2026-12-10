@@ -49,7 +49,7 @@ Shared flags: `--components` (3), `--neighbors` (15), `--min-dist` (0.1), `--per
 | `experiment show <dir>`                         | `experiment.json` from a pipeline `out_dir` |
 | `experiment compare <dir_a> <dir_b>`            | metric diff between two runs                |
 
-`run` flags: `--model` (`logistic_regression`), `--split` (`block`/`group`/`random`), `--test-size`, `--seed`, `--label-source` (`events`/`index`), `--groups` (comma-separated), `--cv-folds`.
+`run` flags: `--model` (`logistic_regression`), `--split` (`block`/`group`/`random`), `--test-size`, `--seed`, `--label-source` (`events`/`synthetic`), `--labels` (list or `.npy`/text path), `--event-policy` (`majority_overlap`/`onset`/`overlap`/`nearest`), `--groups` (comma-separated), `--cv-folds`, `--embargo-windows`, `--validation` (`random`/`stratified`/`group`/`group_kfold`/`temporal`).
 
 ## `ubflow export`
 

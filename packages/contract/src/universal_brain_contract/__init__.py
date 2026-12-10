@@ -34,9 +34,16 @@ from typing import Any
 
 import numpy as np
 
-from .buffer import RingBuffer
+from .buffer import CursorRead, RingBuffer, StreamResetError
 
-__all__ = ["Event", "RingBuffer", "StreamChunk"]
+__all__ = [
+    "CursorRead",
+    "Event",
+    "RingBuffer",
+    "StreamChunk",
+    "StreamRead",
+    "StreamResetError",
+]
 __version__ = "0.0.1"
 
 
@@ -151,3 +158,21 @@ class StreamChunk:
             if not np.isfinite(ev.duration) or ev.duration < 0:
                 problems.append(f"events[{i}].duration must be >= 0, got {ev.duration}")
         return problems
+
+
+@dataclass
+class StreamRead:
+    """Result of an incremental ``read_new`` — chunk plus sequence bookkeeping.
+
+    ``first_sequence``/``next_sequence`` are absolute sample indices on the
+    source's sequence space: the consumer's next ``read_new`` continues at
+    ``next_sequence``. ``dropped_samples > 0`` or ``contiguous=False`` means
+    samples were lost to buffer overflow between reads — the gap is
+    reported, never silently bridged.
+    """
+
+    chunk: StreamChunk
+    first_sequence: int
+    next_sequence: int
+    dropped_samples: int = 0
+    contiguous: bool = True

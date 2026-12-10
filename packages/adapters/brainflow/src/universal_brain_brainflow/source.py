@@ -21,6 +21,7 @@ from typing import Self
 import numpy as np
 from brainflow.board_shim import BoardShim, BrainFlowInputParams
 from universal_brain_contract import RingBuffer, StreamChunk
+from universal_brain_contract.consumer import StreamConsumer
 
 DEFAULT_BUFFER_S = 30.0
 
@@ -172,21 +173,33 @@ class BrainflowSource:
         data = self._window(n_samples, timeout)
         if data is None:
             return None
-        return StreamChunk(
-            data=data,
-            timestamps=None,
-            sampling_rate=self.sfreq or None,
-            channel_names=self.channel_names,
-            channel_types=self.channel_types,
-            units=self.channel_units,
-            events=[],
-            source_id=f"brainflow:{self.board_id}",
-            metadata={
+        return StreamChunk(data=data, timestamps=None, **self._meta())
+
+    def consumer(self) -> StreamConsumer:
+        """Per-consumer incremental reader — ``read_new`` never redelivers.
+
+        Independent of ``read_chunk`` snapshots: each consumer tracks its
+        own position, so the inference windower consumes each sample
+        exactly once. Raises ``StreamResetError`` after a source restart —
+        create a new consumer.
+        """
+        return StreamConsumer(buffer_fn=lambda: self._buf, meta_fn=self._meta)
+
+    def _meta(self) -> dict:
+        """StreamChunk metadata fields shared by read_chunk and consumers."""
+        return {
+            "sampling_rate": self.sfreq or None,
+            "channel_names": self.channel_names,
+            "channel_types": self.channel_types,
+            "units": self.channel_units,
+            "events": [],
+            "source_id": f"brainflow:{self.board_id}",
+            "metadata": {
                 "board_id": self.board_id,
                 "preset": self.preset,
                 "board_name": getattr(self, "board_name", None),
             },
-        )
+        }
 
     def _window(self, n_samples: int | None, timeout: float) -> np.ndarray | None:
         buf = self._buf

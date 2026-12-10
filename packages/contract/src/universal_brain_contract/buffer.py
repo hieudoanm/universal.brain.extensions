@@ -13,18 +13,48 @@ Eviction policy, in priority order:
 3. **Chunk-count fallback** — ``max_chunks`` (default 512) bounds memory
    when no timing or rate information exists at all.
 
-``newest()`` is non-consuming: the window stays buffered for subsequent
-reads (documented ``read()`` semantics across all adapters).
+Reads come in two flavours (Reliable Streaming v1 / M1):
+
+- ``newest()`` — non-consuming snapshot of the most recent samples
+  (monitoring, plots, dashboards).
+- ``new_cursor().read_new()`` — per-consumer incremental read: each
+  cursor tracks the next sequence number it owes its consumer, so
+  repeated reads never redeliver samples. Evicted-ahead cursors get an
+  explicit ``dropped_samples`` gap report instead of a silently
+  continuous-looking signal.
+
+Every appended sample carries a sequence number (``0, 1, 2, …`` since
+the buffer was created). ``clear()`` resets the sequence space and bumps
+``generation``; cursors bound to the old generation raise
+``StreamResetError`` — callers must create a fresh consumer after a
+source restart.
 """
 
 from __future__ import annotations
 
 import threading
 from collections import deque
+from dataclasses import dataclass
 
 import numpy as np
 
 _MAX_CHUNKS_FALLBACK = 512
+
+
+class StreamResetError(RuntimeError):
+    """The buffer was cleared/restarted; existing cursors are invalid."""
+
+
+@dataclass
+class CursorRead:
+    """One incremental read result — raw arrays plus sequence bookkeeping."""
+
+    data: np.ndarray
+    timestamps: np.ndarray | None
+    first_sequence: int
+    next_sequence: int
+    dropped_samples: int
+    contiguous: bool
 
 
 class RingBuffer:
@@ -39,9 +69,12 @@ class RingBuffer:
         self._max_samples = max_samples
         self._max_seconds = max_seconds
         self._max_chunks = int(max_chunks)
-        self._chunks: deque[tuple[np.ndarray, np.ndarray | None]] = deque()
+        # entries: (data, timestamps, start_sequence)
+        self._chunks: deque[tuple[np.ndarray, np.ndarray | None, int]] = deque()
         self._size = 0
         self._dropped = 0
+        self._next_seq = 0
+        self._generation = 0
         self._lock = threading.Lock()
 
     # -- writes ---------------------------------------------------------
@@ -57,7 +90,8 @@ class RingBuffer:
             if ts.size != arr.shape[1]:
                 ts = None  # mismatched timing is worse than none
         with self._lock:
-            self._chunks.append((arr, ts))
+            self._chunks.append((arr, ts, self._next_seq))
+            self._next_seq += arr.shape[1]
             self._size += arr.shape[1]
             self._evict()
 
@@ -93,6 +127,10 @@ class RingBuffer:
                 ts = ts[-need:]
         return data, ts
 
+    def new_cursor(self) -> _Cursor:
+        """Create an independent incremental reader over this buffer."""
+        return _Cursor(self)
+
     # -- stats ----------------------------------------------------------
 
     @property
@@ -112,6 +150,26 @@ class RingBuffer:
         with self._lock:
             return self._dropped
 
+    @property
+    def generation(self) -> int:
+        """Incremented by ``clear()`` — cursors check it for restarts."""
+        with self._lock:
+            return self._generation
+
+    @property
+    def next_sequence(self) -> int:
+        """Sequence number the *next* appended sample will receive."""
+        with self._lock:
+            return self._next_seq
+
+    def oldest_sequence(self) -> int:
+        """Sequence number of the oldest retained sample (``next_sequence``
+        when the buffer is empty)."""
+        with self._lock:
+            if not self._chunks:
+                return self._next_seq
+            return self._chunks[0][2]
+
     def last_timestamps(self) -> np.ndarray | None:
         """Timestamps of the newest chunk, or None if untimed/empty."""
         with self._lock:
@@ -123,8 +181,68 @@ class RingBuffer:
         with self._lock:
             self._chunks.clear()
             self._size = 0
+            self._next_seq = 0
+            self._generation += 1
 
     # -- internals ------------------------------------------------------
+
+    def _read_from(self, start_seq: int, n_samples: int | None) -> CursorRead | None:
+        """Collect up to ``n_samples`` starting at ``start_seq`` (caller holds lock)."""
+        if not self._chunks:
+            return None
+        oldest = self._chunks[0][2]
+        head = self._next_seq  # one past the newest sample
+        if start_seq < oldest:
+            # Cursor fell behind eviction — report the gap, don't fabricate.
+            dropped = oldest - start_seq
+            start_seq = oldest
+            contiguous = False
+        else:
+            dropped = 0
+            contiguous = True
+        if start_seq >= head:
+            return None
+        want = (
+            head - start_seq
+            if n_samples is None
+            else min(int(n_samples), head - start_seq)
+        )
+
+        parts_d, parts_t = [], []
+        have_ts = True
+        taken = 0
+        for data, ts, seq0 in self._chunks:
+            if taken >= want:
+                break
+            seq1 = seq0 + data.shape[1]
+            lo = max(start_seq, seq0)
+            hi = min(seq1, start_seq + want)
+            if hi <= lo:
+                continue
+            off = lo - seq0
+            count = hi - lo
+            parts_d.append(data[:, off : off + count])
+            if ts is None:
+                have_ts = False
+            else:
+                parts_t.append(ts[off : off + count])
+            taken += count
+        if not parts_d:
+            return None
+        out_data = parts_d[0] if len(parts_d) == 1 else np.concatenate(parts_d, axis=1)
+        out_ts = (
+            (parts_t[0] if len(parts_t) == 1 else np.concatenate(parts_t))
+            if have_ts and len(parts_t) == len(parts_d)
+            else None
+        )
+        return CursorRead(
+            data=out_data,
+            timestamps=out_ts,
+            first_sequence=start_seq,
+            next_sequence=start_seq + taken,
+            dropped_samples=dropped,
+            contiguous=contiguous,
+        )
 
     def _evict(self) -> None:
         # Time-based: newest timestamp is the reference clock.
@@ -141,7 +259,11 @@ class RingBuffer:
             if first[1] is not None:
                 keep_from = int(np.searchsorted(first[1], horizon, side="left"))
                 if 0 < keep_from < first[0].shape[1]:
-                    self._chunks[0] = (first[0][:, keep_from:], first[1][keep_from:])
+                    self._chunks[0] = (
+                        first[0][:, keep_from:],
+                        first[1][keep_from:],
+                        first[2] + keep_from,
+                    )
                     self._size -= keep_from
                     self._dropped += keep_from
             return
@@ -150,14 +272,15 @@ class RingBuffer:
         if self._max_samples is not None:
             while self._size > self._max_samples and self._chunks:
                 excess = self._size - self._max_samples
-                first = self._chunks[0][0]
-                if first.shape[1] <= excess:
+                first = self._chunks[0]
+                if first[0].shape[1] <= excess:
                     self._drop_chunk()
                 else:
-                    data, ts = self._chunks[0]
+                    data, ts, seq0 = self._chunks[0]
                     self._chunks[0] = (
                         data[:, excess:],
                         ts[excess:] if ts is not None else None,
+                        seq0 + excess,
                     )
                     self._size -= excess
                     self._dropped += excess
@@ -169,3 +292,45 @@ class RingBuffer:
         dropped = self._chunks.popleft()
         self._size -= dropped[0].shape[1]
         self._dropped += dropped[0].shape[1]
+
+
+class _Cursor:
+    """Per-consumer incremental read position over a RingBuffer.
+
+    One cursor per consumer; not internally locked beyond the buffer's own
+    lock. ``read_new`` is non-blocking — ``StreamConsumer`` in
+    ``consumer.py`` adds the timeout loop and ``StreamChunk`` wrapping.
+    """
+
+    def __init__(self, buf: RingBuffer) -> None:
+        self._buf = buf
+        self._next: int | None = None  # next sequence this consumer expects
+        self._gen = buf.generation
+
+    @property
+    def next_sequence(self) -> int | None:
+        """Sequence number the next ``read_new`` will deliver, if bound."""
+        return self._next
+
+    def read_new(self, n_samples: int | None = None) -> CursorRead | None:
+        """Return samples not yet delivered to *this* consumer, or None.
+
+        The first call starts at the oldest retained sample (full backlog),
+        then advances exactly ``taken`` samples per call — every sample is
+        delivered at most once per cursor. If the consumer fell behind
+        eviction, the gap is reported via ``dropped_samples`` /
+        ``contiguous=False`` rather than silently bridged.
+        """
+        buf = self._buf
+        with buf._lock:
+            if buf._generation != self._gen:
+                raise StreamResetError(
+                    "buffer was cleared/restarted — create a new consumer"
+                )
+            if self._next is None:
+                # inline oldest_sequence(): _lock is non-reentrant
+                self._next = buf._chunks[0][2] if buf._chunks else buf._next_seq
+            read = buf._read_from(self._next, n_samples)
+            if read is not None:
+                self._next = read.next_sequence
+            return read

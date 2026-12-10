@@ -111,6 +111,7 @@ def _cmd_experiment(args) -> int:
             groups=args.groups.split(",") if args.groups else None,
             cv_folds=args.cv_folds,
             embargo_windows=args.embargo_windows,
+            validation=args.validation,
         )
         _print(rec)
         return 0
@@ -267,6 +268,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--groups", help="comma-separated group ids")
     p.add_argument("--cv-folds", type=int, default=0)
     p.add_argument("--embargo-windows", type=int, default=0)
+    p.add_argument(
+        "--validation",
+        choices=["random", "stratified", "group", "group_kfold", "temporal"],
+        help="explicit validation strategy; fails clearly if unsatisfiable",
+    )
     p.set_defaults(func=_cmd_experiment)
     p = ex_sub.add_parser("list")
     p.add_argument("project_root")

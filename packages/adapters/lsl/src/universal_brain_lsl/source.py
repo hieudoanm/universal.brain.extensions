@@ -5,7 +5,9 @@ signals but works for any numeric stream) and buffers incoming chunks on a
 background thread. ``read(n)`` returns the newest ``(channels, n)`` window;
 ``read_chunk(n)`` returns the same window as a
 :class:`universal_brain_contract.StreamChunk` with timestamps and channel
-metadata preserved.
+metadata preserved. ``consumer()`` returns a per-consumer incremental
+reader (``read_new``) that delivers each sample exactly once — use it for
+inference pipelines instead of repeated ``read_chunk`` snapshots.
 
     from universal_brain_lsl import LslSource
 
@@ -25,6 +27,7 @@ from typing import Self
 import numpy as np
 import pylsl
 from universal_brain_contract import RingBuffer, StreamChunk
+from universal_brain_contract.consumer import StreamConsumer
 
 DEFAULT_BUFFER_S = 30.0
 
@@ -97,6 +100,19 @@ class LslSource:
     def dropped_samples(self) -> int:
         """Total samples discarded by buffer eviction since start()."""
         return self._buf.dropped if self._buf else 0
+
+    @property
+    def clock_offset(self) -> float:
+        """Stream-clock → local-clock correction from the inlet (0.0 before
+        ``start()`` or when unavailable). Add to chunk timestamps to compare
+        with other LSL streams on the same machine."""
+        inlet = self._inlet
+        if inlet is None:
+            return 0.0
+        try:
+            return float(inlet.time_correction())
+        except Exception:  # noqa: BLE001 — offset is best-effort metadata
+            return 0.0
 
     @property
     def buffer(self) -> RingBuffer | None:
@@ -198,22 +214,34 @@ class LslSource:
         data, ts = self._window(n_samples, timeout, with_ts=True)
         if data is None:
             return None
-        return StreamChunk(
-            data=data,
-            timestamps=ts,
-            sampling_rate=self.sfreq or None,
-            channel_names=self.channel_names,
-            channel_types=self.channel_types,
-            units=self.channel_units,
-            events=[],
-            source_id=self.stream_name or "",
-            metadata={
+        return StreamChunk(data=data, timestamps=ts, **self._meta())
+
+    def consumer(self) -> StreamConsumer:
+        """Per-consumer incremental reader — ``read_new`` never redelivers.
+
+        Independent of ``read_chunk`` snapshots: each consumer tracks its
+        own position, so the inference windower consumes each sample
+        exactly once. Raises ``StreamResetError`` after a source restart —
+        create a new consumer.
+        """
+        return StreamConsumer(buffer_fn=lambda: self._buf, meta_fn=self._meta)
+
+    def _meta(self) -> dict:
+        """StreamChunk metadata fields shared by read_chunk and consumers."""
+        return {
+            "sampling_rate": self.sfreq or None,
+            "channel_names": self.channel_names,
+            "channel_types": self.channel_types,
+            "units": self.channel_units,
+            "events": [],
+            "source_id": self.stream_name or "",
+            "metadata": {
                 "stream_type": self.stream_type,
                 "nominal_srate": float(self._info.nominal_srate)
                 if self._info
                 else None,
             },
-        )
+        }
 
     def _window(
         self, n_samples: int | None, timeout: float, with_ts: bool = False

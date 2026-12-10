@@ -1,4 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import BrainCanvas from '../../components/brain/BrainCanvas';
+import { ParticleCortex } from './ParticleCortex';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -98,6 +100,7 @@ export function BrainExplorerPage() {
   const [showCortex, setShowCortex] = useState(false);
   const [surfaces, setSurfaces] = useState<SurfaceData | null>(null);
   const [surfLoading, setSurfLoading] = useState(false);
+  const [view, setView] = useState<'sensors' | 'particles'>('sensors');
 
   useEffect(() => {
     void refreshRecordings();
@@ -117,15 +120,16 @@ export function BrainExplorerPage() {
       .finally(() => setLoading(false));
   }, [path]);
 
-  // fsaverage atlas is recording-independent — fetch once on first toggle.
+  // fsaverage atlas is recording-independent; the particle cortex needs it
+  // up front, so fetch once a recording is selected.
   useEffect(() => {
-    if (!showCortex || surfaces || surfLoading) return;
+    if (!project || !path || surfaces || surfLoading) return;
     setSurfLoading(true);
     engineCall<SurfaceData>('brain.surfaces', { mesh: 'fsaverage5' })
       .then(setSurfaces)
       .catch((e) => setError(String(e)))
       .finally(() => setSurfLoading(false));
-  }, [showCortex, surfaces, surfLoading]);
+  }, [project, path, surfaces, surfLoading]);
 
   if (!project) {
     return (
@@ -163,6 +167,21 @@ export function BrainExplorerPage() {
         {loading && (
           <span className="text-base-content/40 text-[11px]">loading…</span>
         )}
+        <div className="border-base-300 ml-2 flex overflow-hidden rounded-md border">
+          {(['sensors', 'particles'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              className={`px-2 py-0.5 text-[11px] capitalize ${
+                view === v
+                  ? 'bg-primary text-primary-content'
+                  : 'text-base-content/60'
+              }`}>
+              {v}
+            </button>
+          ))}
+        </div>
         <label className="text-base-content/60 ml-auto flex cursor-pointer items-center gap-1.5 text-[11px]">
           <input
             type="checkbox"
@@ -181,11 +200,14 @@ export function BrainExplorerPage() {
       )}
 
       <div className="relative min-h-0 flex-1">
-        {sensors || surfaces ? (
+        {view === 'particles' ? (
+          <BrainCanvas className="absolute inset-0" />
+        ) : sensors || surfaces ? (
           <>
             <SensorScene
               sensors={sensors?.channels ?? []}
-              surfaces={showCortex ? surfaces : null}
+              surfaces={surfaces}
+              showCortex={showCortex}
             />
             {sensors && <SensorLegend sensors={sensors} />}
             {sensors &&
@@ -211,9 +233,11 @@ export function BrainExplorerPage() {
 function SensorScene({
   sensors,
   surfaces,
+  showCortex,
 }: {
   sensors: SensorChannel[];
   surfaces: SurfaceData | null;
+  showCortex: boolean;
 }) {
   const { positions, colors } = useMemo(() => {
     const pos: number[] = [];
@@ -255,7 +279,10 @@ function SensorScene({
           </bufferGeometry>
           <pointsMaterial size={0.013} vertexColors sizeAttenuation />
         </points>
-        {surfaces && <CortexLayer surfaces={surfaces} kind="infl" />}
+        {surfaces && <ParticleCortex surfaces={surfaces} />}
+        {showCortex && surfaces && (
+          <CortexLayer surfaces={surfaces} kind="infl" />
+        )}
         {/* Faint head-frame axes for orientation reference */}
         <axesHelper args={[0.15]} position={[0, 0.1, 0]} />
       </Suspense>

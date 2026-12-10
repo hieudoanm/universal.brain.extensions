@@ -323,6 +323,9 @@ def _split(
     return train, test, warnings_
 
 
+_VALIDATIONS = {"random", "stratified", "group", "group_kfold", "temporal"}
+
+
 def run_experiment(
     project_root: str,
     embedding_path: str,
@@ -337,6 +340,7 @@ def run_experiment(
     groups: list[str] | None = None,
     cv_folds: int = 0,
     embargo_windows: int = 0,
+    validation: str | None = None,
     cancel_cb: Any = None,
 ) -> dict[str, Any]:
     if cancel_cb:
@@ -348,6 +352,22 @@ def run_experiment(
         raise ValueError(
             f"unknown event_policy '{event_policy}' (choose from {EVENT_POLICIES})"
         )
+    # §5.2: explicit validation objective. ``validation`` declares the
+    # intended strategy and fails clearly when it cannot be satisfied —
+    # it never silently substitutes a weaker split. ``None`` keeps the
+    # legacy ``split``/``cv_folds`` behaviour.
+    if validation is not None:
+        if validation not in _VALIDATIONS:
+            raise ValueError(
+                f"unknown validation '{validation}' "
+                f"(choose from {sorted(_VALIDATIONS)})"
+            )
+        if validation == "temporal":
+            split = "block"
+        elif validation in ("group", "group_kfold"):
+            split = "group"
+        elif validation in ("random", "stratified"):
+            split = "random"
     # 'index' is the historical name for synthetic per-window labels — a
     # software smoke test, never a scientific result (PROMPT.md §4.1).
     synthetic = label_source in ("index", "synthetic")
@@ -410,6 +430,31 @@ def run_experiment(
     grp = np.array(groups)[keep] if groups and len(groups) == len(raw_labels) else None
     if grp is None:
         grp = np.array(["recording"] * len(y_raw))
+    n_groups = len(set(grp.tolist()))
+
+    # §5.2 satisfiability — a requested strategy that cannot be honoured
+    # fails here, never silently degrades to a weaker split.
+    if validation == "stratified" and not is_clf:
+        raise ValueError("stratified validation requires classification labels")
+    if validation in ("group", "group_kfold") and n_groups < 2:
+        raise ValueError(
+            f"validation='{validation}' requires ≥2 distinct group ids — "
+            "pass groups= with subject/session identifiers"
+        )
+    if validation == "group_kfold":
+        cv_folds = cv_folds or 5
+        if is_clf:
+            # StratifiedGroupKFold needs every class present in ≥2 groups
+            thin = [
+                str(c)
+                for c in uniq_vals
+                if len({grp[i] for i, v in enumerate(y_num) if v == c}) < 2
+            ]
+            if thin:
+                raise ValueError(
+                    f"group_kfold cannot stratify: classes {thin} appear in "
+                    "fewer than 2 groups"
+                )
 
     train, test, split_warnings = _split(
         len(y_num), split, test_size, seed, y_num, is_clf, grp, embargo_windows
@@ -451,7 +496,7 @@ def run_experiment(
                 else GroupKFold(n_splits=effective_folds)
             )
             cv_groups = grp
-            cv_kind = "group"
+            cv_kind = "group_kfold" if validation == "group_kfold" else "group"
         else:
             split_warnings.append(
                 "CV uses non-grouped folds: only one group present — "
@@ -475,12 +520,17 @@ def run_experiment(
             groups=cv_groups,
             scoring="accuracy" if is_clf else "r2",
         )
+        # §5.2: record the actual fold assignments, not just the kind.
+        fold_assignments = [
+            te.tolist() for _tr, te in cv.split(X, y_num, groups=cv_groups)
+        ]
         cv_result = {
             "folds": effective_folds,
             "requested_folds": cv_folds,
             "kind": cv_kind,
             "scores": scores.tolist(),
             "mean": float(scores.mean()),
+            "fold_test_indices": fold_assignments,
         }
 
     warnings_ = list(split_warnings)
@@ -524,6 +574,14 @@ def run_experiment(
         "is_classification": bool(is_clf),
         "model": model,
         "split": split,
+        "validation": {
+            "requested": validation,
+            "strategy": validation
+            or {"block": "temporal", "group": "group"}.get(split, "random"),
+            "train_indices": train.tolist(),
+            "test_indices": test.tolist(),
+            "embargo_windows": int(embargo_windows),
+        },
         "test_size": test_size,
         "seed": seed,
         "embargo_windows": int(embargo_windows),
