@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6B7280"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#0082FB"/>
+    </marker>
+    <style>
+      .box { fill:#FFFFFF; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .box-blue { fill:#EFF6FF; stroke:#0082FB; stroke-width:1.5; rx:10; }
+      .box-dark { fill:#F3F4F6; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .title { font:700 20px Helvetica,Arial,sans-serif; fill:#111827; }
+      .label { font:600 13px Helvetica,Arial,sans-serif; fill:#111827; }
+      .mono { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#6B7280; }
+      .mono-w { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#4B5563; }
+      .group { font:700 13px Helvetica,Arial,sans-serif; fill:#0082FB; letter-spacing:1.5; }
+      .edge { stroke:#6B7280; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+      .edge-blue { stroke:#0082FB; stroke-width:1.5; fill:none; marker-end:url(#arrow-blue); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="840" fill="#F9FAFB"/>
+  <text x="60" y="50" class="title">04 · packages/adapters/lsl — universal_brain_lsl</text>
+  <text x="60" y="74" class="mono">deps: pylsl + numpy · Python ≥3.12 · any numeric LSL stream, optimized for EEG · uv project, src/ layout</text>
+
+  <!-- Left: streams -->
+  <rect x="60" y="110" width="330" height="570" class="box"/>
+  <text x="78" y="138" class="group">WHAT CAN STREAM IN</text>
+  <text x="78" y="162" class="mono">OpenBCI GUI · FieldTrip ·</text>
+  <text x="78" y="180" class="mono">LabRecorder .xdf replay · Muse ·</text>
+  <text x="78" y="198" class="mono">BrainFlow LSL · custom outlets</text>
+  <text x="78" y="224" class="mono">transport: UDP multicast or</text>
+  <text x="78" y="242" class="mono">wired — same LAN or VPN</text>
+  <text x="78" y="268" class="mono">marker streams pair via a</text>
+  <text x="78" y="286" class="mono">second LslSource(type="Markers")</text>
+  <text x="78" y="314" class="label">discovery kwargs</text>
+  <text x="78" y="336" class="mono">stream_name="OpenBCI_GUI"</text>
+  <text x="78" y="356" class="mono">stream_type="EEG" (default)</text>
+  <text x="78" y="382" class="label">tuning kwargs</text>
+  <text x="78" y="404" class="mono">max_buffer_s=30 — ring cap</text>
+  <text x="78" y="424" class="mono">max_chunk=1024 — pull size</text>
+  <text x="78" y="444" class="mono">resolve_timeout=5.0 — s</text>
+  <text x="78" y="470" class="label">caveat</text>
+  <text x="78" y="492" class="mono">resolve_streams returns matches</text>
+  <text x="78" y="510" class="mono">unordered — first match wins;</text>
+  <text x="78" y="528" class="mono">use a unique stream_name</text>
+  <text x="78" y="548" class="mono">when several outlets exist</text>
+
+  <!-- Center: internals -->
+  <rect x="430" y="110" width="400" height="570" class="box-dark"/>
+  <text x="450" y="138" class="group">INTERNALS — source.py</text>
+  <text x="450" y="164" class="mono-w">start()</text>
+  <text x="470" y="184" class="mono-w">infos ← pylsl.resolve_streams(</text>
+  <text x="490" y="202" class="mono-w">name=stream_name,</text>
+  <text x="490" y="220" class="mono-w">type=stream_type,</text>
+  <text x="490" y="238" class="mono-w">timeout=resolve_timeout)</text>
+  <text x="470" y="262" class="mono-w">none → RuntimeError</text>
+  <text x="470" y="284" class="mono-w">info ← infos[0]  (first match)</text>
+  <text x="470" y="306" class="mono-w">inlet ← StreamInlet(info,</text>
+  <text x="490" y="324" class="mono-w">max_buflen=max_buffer_s,</text>
+  <text x="490" y="342" class="mono-w">max_chunklen=0, as_numpy=True)</text>
+  <text x="470" y="364" class="mono-w">inlet.open_stream()</text>
+  <text x="470" y="386" class="mono-w">max_samples ← sfreq × max_buffer_s</text>
+  <text x="470" y="408" class="mono-w">→ thread "lsl-source" (_pump)</text>
+  <text x="450" y="440" class="mono-w">_pump loop</text>
+  <text x="470" y="460" class="mono-w">chunk, _ ← inlet.pull_chunk(</text>
+  <text x="490" y="478" class="mono-w">timeout=0.2,</text>
+  <text x="490" y="496" class="mono-w">max_samples=max_chunk)</text>
+  <text x="470" y="518" class="mono-w">pull_chunk → (samples, channels)</text>
+  <text x="470" y="540" class="mono-w">→ transpose .T → _push(float32)</text>
+  <text x="470" y="566" class="mono-w">_push → ring buffer (same as</text>
+  <text x="470" y="584" class="mono-w">brainflow adapter): cap by seconds,</text>
+  <text x="470" y="602" class="mono-w">drop oldest, _dropped counter</text>
+  <text x="450" y="634" class="mono-w">stop()</text>
+  <text x="470" y="654" class="mono-w">_running=False → join(2s) →</text>
+  <text x="470" y="672" class="mono-w">inlet.close_stream()</text>
+
+
+  <!-- Right: public API -->
+  <rect x="870" y="110" width="270" height="570" class="box"/>
+  <text x="888" y="138" class="group">PUBLIC API</text>
+  <text x="888" y="162" class="label">lifecycle</text>
+  <text x="888" y="184" class="mono">start() / stop()</text>
+  <text x="888" y="204" class="mono">with LslSource(...) as s:</text>
+  <text x="908" y="222" class="mono">__enter__/__exit__</text>
+  <text x="888" y="248" class="label">streaming</text>
+  <text x="888" y="270" class="mono">read(n, timeout=1.0)</text>
+  <text x="908" y="288" class="mono">→ newest (channels, ≤n)</text>
+  <text x="908" y="306" class="mono">float32, or None</text>
+  <text x="888" y="332" class="label">metadata (after start)</text>
+  <text x="888" y="354" class="mono">sfreq ← nominal_srate</text>
+  <text x="888" y="374" class="mono">n_channels ← len(channels)</text>
+  <text x="888" y="394" class="mono">channel_names ← ch.label</text>
+  <text x="888" y="414" class="mono">  or ch{i} fallback</text>
+  <text x="888" y="434" class="mono">channel_units ← ch.unit</text>
+  <text x="888" y="454" class="mono">  (real units — unlike</text>
+  <text x="908" y="472" class="mono">   brainflow adapter)</text>
+  <text x="888" y="498" class="mono">dropped_samples → int</text>
+  <text x="888" y="524" class="label">data contract</text>
+  <text x="888" y="546" class="mono">always (channels, samples)</text>
+  <text x="888" y="566" class="mono">float32 · newest window</text>
+  <text x="888" y="586" class="mono">None on timeout / stopped</text>
+
+  <!-- Edges -->
+  <path class="edge" d="M390 340 H430"/>
+  <path class="edge" d="M830 340 H870"/>
+  <path class="edge-blue" d="M1005 680 V710 H700 V750"/>
+
+  <!-- Bottom -->
+  <rect x="60" y="700" width="1080" height="110" class="box-blue"/>
+  <text x="80" y="728" class="group">CONSUMERS &amp; TESTS</text>
+  <text x="80" y="754" class="mono">consumers: ubflow pipeline stages + custom scripts; pair with a Markers-type source for event alignment</text>
+  <text x="80" y="776" class="mono">tests: pylsl resolve/StreamInlet/pull_chunk faked — no LSL stream needed; uv run pytest, ≥80% cov, ruff clean</text>
+  <text x="80" y="798" class="mono">identical Source interface as brainflow/openbci adapters — drop-in replacement by constructor</text>
+</svg>
