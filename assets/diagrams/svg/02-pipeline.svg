@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6B7280"/>
+    </marker>
+    <style>
+      .box { fill:#FFFFFF; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .box-blue { fill:#EFF6FF; stroke:#0082FB; stroke-width:1.5; rx:10; }
+      .stage { fill:#FFFFFF; stroke:#9CA3AF; stroke-width:1.2; rx:8; }
+      .title { font:700 20px Helvetica,Arial,sans-serif; fill:#111827; }
+      .label { font:13px Helvetica,Arial,sans-serif; fill:#374151; }
+      .mono { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#6B7280; }
+      .group { font:700 13px Helvetica,Arial,sans-serif; fill:#0082FB; letter-spacing:1.5; }
+      .edge { stroke:#6B7280; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="800" fill="#F9FAFB"/>
+  <text x="60" y="50" class="title">02 · packages/pipeline — universal_brain_flow (ubflow)</text>
+  <text x="60" y="74" class="mono">headless SDK + CLI · thin orchestration over universal_brain_engine (path dep, in-process) · reproducible experiment.json records</text>
+
+  <!-- Stages (left, numbered rows) -->
+  <rect x="60" y="110" width="480" height="640" class="box"/>
+  <text x="80" y="140" class="group">STAGES — RUN IN ORDER, ctx dict threaded</text>
+  <g>
+    <text x="80" y="170" class="mono" fill="#0082FB">01</text>
+    <text x="112" y="170" class="label">validate</text>
+    <text x="112" y="190" class="mono">recordings.validate → valid/errors</text>
+    <text x="112" y="210" class="mono">raises on invalid dataset</text>
+
+    <text x="80" y="248" class="mono" fill="#0082FB">02</text>
+    <text x="112" y="248" class="label">preprocess</text>
+    <text x="112" y="268" class="mono">preprocess.run(lowpass, highpass,</text>
+    <text x="132" y="286" class="mono">resample, tmin/tmax) → .fif</text>
+    <text x="112" y="306" class="mono">sets ctx["data_path"]</text>
+
+    <text x="80" y="336" class="mono" fill="#0082FB">03</text>
+    <text x="112" y="336" class="label">features</text>
+    <text x="112" y="356" class="mono">features.bandpower(window_s=4,</text>
+    <text x="132" y="374" class="mono">max_windows) → .npy</text>
+    <text x="112" y="394" class="mono">sets ctx["pooled_path"]</text>
+
+    <text x="80" y="424" class="mono" fill="#0082FB">04</text>
+    <text x="112" y="424" class="label">embed</text>
+    <text x="112" y="444" class="mono">inference.run_inference(size=tiny,</text>
+    <text x="132" y="462" class="mono">device=eeg, duration=8s)</text>
+    <text x="112" y="482" class="mono">UB checkpoint → embeddings/</text>
+
+    <text x="80" y="512" class="mono" fill="#0082FB">05–07</text>
+    <text x="112" y="512" class="label">pca · umap · tsne</text>
+    <text x="112" y="532" class="mono">embeddings.{pca,umap,tsne}(pooled)</text>
+    <text x="112" y="552" class="mono">→ {name}_coords.npy in out_dir</text>
+    <text x="112" y="572" class="mono">needs 'embedding' or pooled_path</text>
+
+    <text x="80" y="602" class="mono" fill="#0082FB">08</text>
+    <text x="112" y="602" class="label">cluster</text>
+    <text x="112" y="622" class="mono">embeddings.cluster(n_clusters=4)</text>
+    <text x="112" y="642" class="mono">KMeans labels on pooled embeddings</text>
+
+    <text x="80" y="666" class="mono" fill="#0082FB">09</text>
+    <text x="112" y="666" class="label">experiment</text>
+    <text x="112" y="686" class="mono">experiments.run_experiment(model=</text>
+    <text x="132" y="704" class="mono">logreg, split, cv_folds,</text>
+    <text x="132" y="722" class="mono">embargo_windows, groups)</text>
+    <text x="112" y="742" class="mono">→ exp_*.json + metrics</text>
+  </g>
+
+  <!-- Right column -->
+  <rect x="580" y="110" width="560" height="170" class="box-blue"/>
+  <text x="600" y="138" class="group">TWO ENTRY POINTS</text>
+  <text x="600" y="162" class="label">SDK — Dataset.open(path) → Pipeline(stages).run()</text>
+  <text x="620" y="184" class="mono">register_stage(name, fn) — custom stages, fn(ctx)→dict</text>
+  <text x="600" y="210" class="label">CLI — ubflow dataset|preprocess|analysis|</text>
+  <text x="600" y="230" class="label">experiment|export|pipeline run</text>
+  <text x="620" y="252" class="mono">YAML config: dataset · stages[] · out_dir</text>
+
+  <rect x="580" y="300" width="560" height="160" class="box"/>
+  <text x="600" y="328" class="group">RUN CONTEXT (dict threaded through stages)</text>
+  <text x="600" y="354" class="mono">dataset — opened Dataset object</text>
+  <text x="600" y="374" class="mono">data_path — recording path (.fif; preprocess rewrites)</text>
+  <text x="600" y="394" class="mono">pooled_path — .npy set by features; params["embedding"]</text>
+  <text x="600" y="414" class="mono">overrides it for pca/umap/tsne/cluster/experiment</text>
+  <text x="600" y="438" class="mono">out_dir — Path · params — per-stage params</text>
+
+  <rect x="580" y="480" width="560" height="270" class="box"/>
+  <text x="600" y="508" class="group">experiment.json — WRITTEN ON SUCCESS AND FAILURE</text>
+  <text x="600" y="534" class="mono">id · created_at · status · error · duration_s</text>
+  <text x="600" y="554" class="mono">dataset {path, name, sha256, format, sfreq, n_channels}</text>
+  <text x="600" y="574" class="mono">stages [{name, params, outputs}] · versions {python,</text>
+  <text x="620" y="592" class="mono">flow, engine, torch}</text>
+  <text x="600" y="616" class="mono">load_record(dir) reloads · compare(a, b) diffs</text>
+  <text x="600" y="636" class="mono">experiment-stage metrics → {a, b, delta}</text>
+  <text x="600" y="664" class="mono">exit codes: 0 ok · 1 invalid-or-failed · 2 usage</text>
+  <text x="600" y="690" class="mono">custom stage error → record status="failed" + error</text>
+  <text x="600" y="716" class="mono">no algorithms duplicated — engine owns the science</text>
+  <text x="600" y="742" class="mono">CLI prints record path on completion</text>
+</svg>

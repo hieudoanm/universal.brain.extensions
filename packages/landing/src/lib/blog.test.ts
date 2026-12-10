@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+
+import { getPost, getPosts } from './blog';
+
+describe('getPosts', () => {
+  const posts = getPosts();
+
+  it('loads the study and extensions posts in order', () => {
+    expect(posts).toHaveLength(17);
+    expect(posts.map((p) => p.slug)).toEqual([
+      'universal-brain-extensions',
+      'eeg-sleep-staging-study',
+      'meg-typing-decoding-study',
+      'ieeg-seizure-detection-study',
+      'fmri-cifti-task-decoding-study',
+      'fnirs-motor-imagery-study',
+      'live-eeg-streaming-study',
+      'eeg-first-embedding-study',
+      'inside-universal-brain-study',
+      'one-model-five-modalities-study',
+      'data-leakage-neuroscience-study',
+      'embedding-space-visualization-study',
+      'representational-similarity-study',
+      'reproducibility-audit-study',
+      'temporal-representations-study',
+      'eeg-decoding-bci-study',
+      'embedding-vs-traditional-benchmark-study',
+    ]);
+  });
+
+  it('parses frontmatter into meta fields', () => {
+    const eeg = posts[1];
+    expect(eeg.title).toContain('sleep');
+    expect(eeg.description).toBeTruthy();
+    expect(eeg.date).toBe('2026-02-10');
+    expect(eeg.tags).toEqual(['eeg', 'sleep', 'clinical']);
+    expect(eeg.order).toBe(2);
+    expect(posts[0].order).toBe(1);
+  });
+
+  it('parses extended frontmatter and computes reading time', () => {
+    const announcement = posts[0];
+    expect(announcement.featured).toBe(true);
+    expect(announcement.category).toBe('platform');
+    expect(announcement.related).toContain('live-eeg-streaming-study');
+    const study = posts[1];
+    expect(study.author).toBe('Hieu Doan');
+    expect(study.notebook).toBe('modalities/eeg-sleep-staging-study.ipynb');
+    expect(study.readingTime).toBeGreaterThan(0);
+  });
+
+  it('renders markdown to html with heading ids', () => {
+    const post = posts[1];
+    expect(post.html).toContain('<h2 id=');
+    expect(post.html).toContain('run_inference(');
+  });
+});
+
+describe('getPost', () => {
+  it('finds a post by slug', () => {
+    const post = getPost('fmri-cifti-task-decoding-study');
+    expect(post?.title).toContain('fMRI');
+  });
+
+  it('returns undefined for unknown or unsafe slugs', () => {
+    expect(getPost('no-such-post')).toBeUndefined();
+    expect(getPost('../etc/passwd')).toBeUndefined();
+    expect(getPost('UPPER')).toBeUndefined();
+  });
+});

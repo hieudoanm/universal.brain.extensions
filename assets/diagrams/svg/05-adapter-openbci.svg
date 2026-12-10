@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6B7280"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#0082FB"/>
+    </marker>
+    <style>
+      .box { fill:#FFFFFF; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .box-blue { fill:#EFF6FF; stroke:#0082FB; stroke-width:1.5; rx:10; }
+      .title { font:700 20px Helvetica,Arial,sans-serif; fill:#111827; }
+      .label { font:600 13px Helvetica,Arial,sans-serif; fill:#111827; }
+      .mono { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#6B7280; }
+      .group { font:700 13px Helvetica,Arial,sans-serif; fill:#0082FB; letter-spacing:1.5; }
+      .edge { stroke:#6B7280; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+      .edge-blue { stroke:#0082FB; stroke-width:1.5; fill:none; marker-end:url(#arrow-blue); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="#F9FAFB"/>
+  <text x="60" y="50" class="title">05 · packages/adapters/openbci — universal_brain_openbci</text>
+  <text x="60" y="74" class="mono">named board presets over BrainFlow · deps: universal-brain-adapter-brainflow (path source ../brainflow) + brainflow · Python ≥3.12</text>
+
+  <!-- Concept: thin layer -->
+  <rect x="60" y="110" width="1080" height="90" class="box-blue"/>
+  <text x="80" y="140" class="group">THIN LAYER — NO STREAMING CODE HERE</text>
+  <text x="80" y="164" class="mono">OpenBCI boards are BrainFlow boards — this package only maps board names → BoardIds and passes kwargs through</text>
+  <text x="80" y="186" class="mono">OpenBCISource subclasses BrainflowSource — the entire Source interface is inherited, never reimplemented</text>
+
+  <!-- BOARDS table -->
+  <rect x="60" y="230" width="640" height="330" class="box"/>
+  <text x="80" y="258" class="group">BOARDS — name → brainflow.board_shim.BoardIds</text>
+  <g>
+    <text x="80" y="286" class="mono">cyton              → CYTON_BOARD            (USB serial)</text>
+    <text x="80" y="310" class="mono">cyton_daisy        → CYTON_DAISY_BOARD      (USB serial)</text>
+    <text x="80" y="334" class="mono">cyton_wifi         → CYTON_WIFI_BOARD       (WiFi broadcast)</text>
+    <text x="80" y="358" class="mono">cyton_daisy_wifi   → CYTON_DAISY_WIFI_BOARD (WiFi broadcast)</text>
+    <text x="80" y="382" class="mono">ganglion           → GANGLION_BOARD         (USB serial)</text>
+    <text x="80" y="406" class="mono">ganglion_native    → GANGLION_NATIVE_BOARD  (USB serial)</text>
+    <text x="80" y="430" class="mono">ganglion_wifi      → GANGLION_WIFI_BOARD    (WiFi broadcast)</text>
+  </g>
+  <text x="80" y="462" class="mono">unknown name → ValueError listing valid boards</text>
+  <text x="80" y="486" class="mono">self.board_name = board (after super().__init__)</text>
+  <text x="80" y="522" class="label">adding a board = one dict entry + one test assertion</text>
+
+  <!-- Constructor -->
+  <rect x="740" y="230" width="400" height="330" class="box"/>
+  <text x="760" y="258" class="group">CONSTRUCTOR</text>
+  <text x="760" y="282" class="mono">OpenBCISource(board="cyton", **kwargs)</text>
+  <text x="760" y="304" class="mono">board_id = BOARDS[board]</text>
+  <text x="760" y="326" class="mono">super().__init__(board_id, **kwargs)</text>
+  <text x="760" y="354" class="label">kwargs pass through unchanged:</text>
+  <text x="780" y="376" class="mono">serial_port · mac_address</text>
+  <text x="780" y="396" class="mono">ip_protocol · ip_address · ip_port</text>
+  <text x="780" y="416" class="mono">timeout · preset · poll_samples</text>
+  <text x="780" y="436" class="mono">buffer_s</text>
+  <text x="760" y="466" class="mono">WiFi boards need board-specific</text>
+  <text x="760" y="484" class="mono">ip_protocol values — see BrainFlow</text>
+  <text x="760" y="502" class="mono">docs; this package does not guess</text>
+  <text x="760" y="530" class="mono">ganglion_native: known BrainFlow</text>
+  <text x="760" y="548" class="mono">firmware quirk — test on hardware</text>
+
+  <!-- Inherited API -->
+  <rect x="60" y="590" width="1080" height="80" class="box"/>
+  <text x="80" y="616" class="group">INHERITED API (identical to all adapters)</text>
+  <text x="80" y="640" class="mono">start / stop / context manager · read(n, timeout) → newest (channels, samples) float32 or None</text>
+  <text x="80" y="662" class="mono">sfreq · n_channels · channel_names · channel_units ([None]×N) · dropped_samples</text>
+
+  <!-- Tests + CLI -->
+  <rect x="60" y="690" width="1080" height="50" class="box-blue"/>
+  <text x="80" y="712" class="mono">CLI: ubci-list → prints supported names + BrainFlow ids</text>
+  <text x="80" y="732" class="mono">tests: BOARDS mapping + CLI output only — streaming covered by brainflow adapter tests</text>
+</svg>
