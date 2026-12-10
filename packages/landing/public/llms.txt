@@ -1,0 +1,8 @@
+# universal.brain.extensions
+
+> Universal Brain Extensions — open-source extensions for Meta's Universal Brain Model: Studio (desktop workbench), Pipeline (Python SDK + CLI), live EEG acquisition adapters (LSL, OpenBCI, BrainFlow) and the shared scientific engine. Tauri + React + Python.
+
+- Repository: https://github.com/hieudoanm/universal.brain.extensions
+- Site: https://hieudoanm.github.io/universal.brain.extensions/
+- Downloads: https://hieudoanm.github.io/universal.brain.extensions/downloads/
+- Docs: https://hieudoanm.github.io/universal.brain.extensions/docs/

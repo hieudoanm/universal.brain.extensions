@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6B7280"/>
+    </marker>
+    <style>
+      .box { fill:#FFFFFF; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .box-blue { fill:#EFF6FF; stroke:#0082FB; stroke-width:1.5; rx:10; }
+      .box-dark { fill:#F3F4F6; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .title { font:700 20px Helvetica,Arial,sans-serif; fill:#111827; }
+      .label { font:13px Helvetica,Arial,sans-serif; fill:#374151; }
+      .mono { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#6B7280; }
+      .group { font:700 13px Helvetica,Arial,sans-serif; fill:#0082FB; letter-spacing:1.5; }
+      .edge { stroke:#6B7280; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+      .edge-blue { stroke:#0082FB; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+      .edge-dash { stroke:#9CA3AF; stroke-width:1.5; stroke-dasharray:6 4; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="#F9FAFB"/>
+  <text x="60" y="52" class="title">06 · packages/desktop — Studio (@ubx/desktop)</text>
+  <text x="60" y="76" class="mono">Tauri 2 desktop workstation · React 19 + TS + Vite frontend · Rust core · Playwright e2e · pnpm workspace</text>
+
+  <!-- Frontend -->
+  <rect x="60" y="120" width="380" height="300" class="box"/>
+  <text x="80" y="148" class="group">REACT FRONTEND (src/)</text>
+  <text x="80" y="176" class="label">features/ — workspaces</text>
+  <text x="100" y="198" class="mono">overview · datasets · brain-explorer</text>
+  <text x="100" y="216" class="mono">models · experiments · analytics</text>
+  <text x="100" y="234" class="mono">reports</text>
+  <text x="80" y="262" class="label">stores/ — zustand, one per domain</text>
+  <text x="100" y="280" class="mono">project · dataset · model · experiment</text>
+  <text x="100" y="296" class="mono">benchmark · viz · job · settings</text>
+  <text x="80" y="330" class="label">services/backend.ts</text>
+  <text x="100" y="352" class="mono">engineCall(method, params)</text>
+  <text x="100" y="370" class="mono">subscribeEngineEvents(handler)</text>
+  <text x="80" y="398" class="label">services/npy.ts — decode .npy previews</text>
+  <text x="80" y="416" class="mono">e2e/ — Playwright, mocked Tauri IPC</text>
+
+  <!-- Rust core -->
+  <rect x="60" y="470" width="380" height="230" class="box-dark"/>
+  <text x="80" y="498" class="group">RUST CORE (src-tauri/)</text>
+  <text x="80" y="526" class="label">commands/ — Tauri invoke surface</text>
+  <text x="100" y="548" class="mono">engine_call · read_binary_file (.npy)</text>
+  <text x="100" y="566" class="mono">project dialog · fs policy</text>
+  <text x="80" y="594" class="label">process/worker.rs — spawn + supervise</text>
+  <text x="100" y="616" class="mono">uv run python -m engine.worker</text>
+  <text x="100" y="634" class="mono">stdio JSONL · events → webview</text>
+  <text x="80" y="662" class="label">ProjectStore · system stats</text>
+
+  <!-- Engine -->
+  <rect x="560" y="180" width="580" height="280" class="box-blue"/>
+  <text x="580" y="208" class="group">PYTHON ENGINE (packages/engine)</text>
+  <text x="580" y="232" class="mono">universal_brain_engine · uv project · Python 3.15.2</text>
+  <rect x="580" y="250" width="270" height="60" class="box"/>
+  <text x="595" y="274" class="label">worker.py</text>
+  <text x="595" y="294" class="mono">METHODS dispatch · threads</text>
+  <rect x="870" y="250" width="250" height="60" class="box"/>
+  <text x="885" y="274" class="label">experiments · benchmarks</text>
+  <text x="885" y="294" class="mono">reports · brain · sensors</text>
+  <rect x="580" y="330" width="540" height="110" class="box"/>
+  <text x="595" y="354" class="label">Scientific stack</text>
+  <text x="595" y="376" class="mono">MNE (recording I/O) · universal-brain (UB)</text>
+  <text x="595" y="394" class="mono">torch · nibabel/nilearn · sklearn</text>
+  <text x="595" y="412" class="mono">neuralbench · fpdf2 · umap-learn</text>
+
+  <!-- Disk -->
+  <rect x="560" y="520" width="580" height="180" class="box"/>
+  <text x="580" y="548" class="group">PROJECT ROOT ON DISK</text>
+  <text x="580" y="574" class="mono">recordings/ · datasets/ — input files</text>
+  <text x="580" y="594" class="mono">embeddings/ — *_mean.npy · *_tokens.npy</text>
+  <text x="580" y="614" class="mono">experiments/ — exp_*.json run records</text>
+  <text x="580" y="634" class="mono">reports/ — md/html/pdf/json exports</text>
+  <text x="580" y="660" class="mono">recordings/index.json — project catalogue</text>
+
+  <!-- Edges -->
+  <path class="edge-blue" d="M440 250 H500 V320 H560"/>
+  <text x="470" y="240" class="mono">invoke</text>
+  <path class="edge" d="M440 560 H500 V420 H560"/>
+  <text x="452" y="545" class="mono">spawn / stdio JSONL</text>
+  <path class="edge-dash" d="M770 460 V520"/>
+  <text x="782" y="495" class="mono">.npy artefacts + paths</text>
+  <text x="782" y="512" class="mono">(never raw arrays in JSON)</text>
+</svg>

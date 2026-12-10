@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6B7280"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#0082FB"/>
+    </marker>
+    <style>
+      .box { fill:#FFFFFF; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .box-blue { fill:#EFF6FF; stroke:#0082FB; stroke-width:1.5; rx:10; }
+      .box-dark { fill:#F3F4F6; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .title { font:700 20px Helvetica,Arial,sans-serif; fill:#111827; }
+      .label { font:600 13px Helvetica,Arial,sans-serif; fill:#111827; }
+      .mono { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#6B7280; }
+      .mono-w { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#4B5563; }
+      .group { font:700 13px Helvetica,Arial,sans-serif; fill:#0082FB; letter-spacing:1.5; }
+      .edge { stroke:#6B7280; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+      .edge-blue { stroke:#0082FB; stroke-width:1.5; fill:none; marker-end:url(#arrow-blue); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="840" fill="#F9FAFB"/>
+  <text x="60" y="50" class="title">03 · packages/adapters/brainflow — universal_brain_brainflow</text>
+  <text x="60" y="74" class="mono">deps: brainflow + numpy · Python ≥3.12 · board access via BoardShim only · uv project, src/ layout</text>
+
+  <!-- Left: hardware + params -->
+  <rect x="60" y="110" width="330" height="560" class="box"/>
+  <text x="78" y="138" class="group">HARDWARE — ANY BoardIds.*</text>
+  <text x="78" y="162" class="mono">CYTON_BOARD · GANGLION_BOARD ·</text>
+  <text x="78" y="180" class="mono">MUSE boards · EMOTIV · many more</text>
+  <text x="78" y="206" class="mono">transports → BrainFlowInputParams:</text>
+  <text x="78" y="228" class="mono">serial_port  /dev/ttyUSB0, /dev/cu.*</text>
+  <text x="78" y="248" class="mono">mac_address  BT address</text>
+  <text x="78" y="268" class="mono">ip_protocol + ip_address + ip_port</text>
+  <text x="78" y="288" class="mono">  (WiFi boards; values are board-specific</text>
+  <text x="98" y="306" class="mono">   — see BrainFlow docs)</text>
+  <text x="78" y="332" class="mono">kwargs: timeout=10 · preset=0 ·</text>
+  <text x="78" y="352" class="mono">poll_samples=32 · buffer_s=30</text>
+  <text x="78" y="380" class="label">constructor</text>
+  <text x="78" y="402" class="mono">BrainflowSource(board_id, *,</text>
+  <text x="98" y="420" class="mono">serial_port, mac_address,</text>
+  <text x="98" y="438" class="mono">ip_protocol, ip_address,</text>
+  <text x="98" y="456" class="mono">ip_port, timeout, preset,</text>
+  <text x="98" y="474" class="mono">poll_samples, buffer_s)</text>
+  <text x="78" y="500" class="mono">params pass through to</text>
+  <text x="78" y="518" class="mono">BrainFlowInputParams unchanged —</text>
+  <text x="78" y="536" class="mono">no board-specific logic here</text>
+  <text x="78" y="564" class="mono">(that lives in adapters/openbci)</text>
+
+  <!-- Center: internals -->
+  <rect x="430" y="110" width="400" height="560" class="box-dark"/>
+  <text x="450" y="138" class="group">INTERNALS — source.py</text>
+  <text x="450" y="164" class="mono-w">start()</text>
+  <text x="470" y="184" class="mono-w">shim.prepare_session()</text>
+  <text x="470" y="202" class="mono-w">sfreq ← get_board_sampling_rate(preset)</text>
+  <text x="470" y="220" class="mono-w">n_ch ← get_num_rows(board_id, preset)</text>
+  <text x="470" y="238" class="mono-w">max_samples ← sfreq × buffer_s</text>
+  <text x="470" y="256" class="mono-w">shim.start_stream()</text>
+  <text x="470" y="274" class="mono-w">→ thread "brainflow-source" (_pump)</text>
+  <text x="450" y="306" class="mono-w">_pump loop</text>
+  <text x="470" y="326" class="mono-w">get_board_data(poll_samples, preset)</text>
+  <text x="470" y="344" class="mono-w">— POP semantics; never use</text>
+  <text x="490" y="362" class="mono-w">get_current_board_data (peek)</text>
+  <text x="470" y="380" class="mono-w">→ _push(float32 (channels, samples))</text>
+  <text x="470" y="406" class="mono-w">_push → ring buffer</text>
+  <text x="470" y="426" class="mono-w">cap = sfreq × buffer_s; oldest</text>
+  <text x="470" y="444" class="mono-w">samples dropped first,</text>
+  <text x="470" y="462" class="mono-w">_dropped += excess (counter)</text>
+  <text x="450" y="494" class="mono-w">stop()</text>
+  <text x="470" y="514" class="mono-w">_running=False → join(2s) →</text>
+  <text x="470" y="532" class="mono-w">stop_stream() → release_session()</text>
+  <text x="470" y="558" class="mono-w">stream errors break the pump</text>
+  <text x="470" y="576" class="mono-w">thread — read() then returns</text>
+  <text x="470" y="594" class="mono-w">whatever remains buffered</text>
+
+  <!-- Right: public API -->
+  <rect x="870" y="110" width="270" height="560" class="box"/>
+  <text x="888" y="138" class="group">PUBLIC API</text>
+  <text x="888" y="162" class="label">lifecycle</text>
+  <text x="888" y="184" class="mono">start() / stop()</text>
+  <text x="888" y="204" class="mono">with BrainflowSource(...) as s:</text>
+  <text x="908" y="222" class="mono">__enter__/__exit__</text>
+  <text x="888" y="248" class="label">streaming</text>
+  <text x="888" y="270" class="mono">read(n, timeout=1.0)</text>
+  <text x="908" y="288" class="mono">→ newest (channels, ≤n)</text>
+  <text x="908" y="306" class="mono">float32, or None</text>
+  <text x="888" y="332" class="label">metadata (after start)</text>
+  <text x="888" y="354" class="mono">sfreq · n_channels</text>
+  <text x="888" y="374" class="mono">channel_names → ch0..chN</text>
+  <text x="888" y="394" class="mono">channel_units → [None]×N</text>
+  <text x="888" y="414" class="mono">  (BrainFlow exposes no units)</text>
+  <text x="888" y="434" class="mono">dropped_samples → int</text>
+  <text x="888" y="460" class="label">data contract</text>
+  <text x="888" y="482" class="mono">always (channels, samples)</text>
+  <text x="888" y="502" class="mono">float32 · newest window</text>
+  <text x="888" y="522" class="mono">None on timeout / stopped</text>
+
+  <!-- Edges -->
+  <path class="edge" d="M390 340 H430"/>
+  <path class="edge" d="M830 340 H870"/>
+  <path class="edge-blue" d="M1005 670 V710 H700 V750"/>
+
+  <!-- Bottom: consumers + tests -->
+  <rect x="60" y="700" width="1080" height="110" class="box-blue"/>
+  <text x="80" y="728" class="group">CONSUMERS &amp; TESTS</text>
+  <text x="80" y="754" class="mono">consumers: ubflow pipeline stages + custom scripts poll read() in a loop — adapters never block on hardware in tests</text>
+  <text x="80" y="776" class="mono">tests: BoardShim is faked (prepare/start_stream/get_board_data/release) — uv run pytest, ≥80% cov, ruff clean</text>
+  <text x="80" y="798" class="mono">openbci adapter subclasses this — identical Source interface across all three adapters</text>
+</svg>

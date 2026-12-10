@@ -1,0 +1,4 @@
+/* TEAM */
+Project: universal.brain.extensions — Universal Brain Extensions
+Site: https://hieudoanm.github.io/universal.brain.extensions/
+Source: https://github.com/hieudoanm/universal.brain.extensions

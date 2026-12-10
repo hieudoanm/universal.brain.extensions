@@ -1,0 +1,35 @@
+dataset: /path/to/recording_raw.fif
+out_dir: ./ubflow_out
+stages:
+  - name: validate
+  - name: preprocess
+    params:
+      highpass: 0.5
+      lowpass: 40.0
+      # resample: 250.0
+      # tmin: 0.0
+      # tmax: 120.0
+      # interpolate_bads: true
+  - name: embed
+    params:
+      model_size: tiny # xtiny | tiny | small | base
+      device: meg # eeg | meg | ieg | fnirs | fmri
+      duration: 8.0
+      max_windows: 32
+  - name: pca
+    params:
+      components: 3
+  - name: umap
+    params:
+      components: 2
+      n_neighbors: 15
+  - name: cluster
+    params:
+      n_clusters: 4
+      seed: 0
+  - name: experiment
+    params:
+      model: logistic_regression
+      split: block
+      label_source: synthetic
+      seed: 0

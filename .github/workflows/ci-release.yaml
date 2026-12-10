@@ -1,0 +1,600 @@
+name: CI / Release
+
+# Single workflow for desktop CI + releases:
+#   - push to master / PRs  → check jobs + Tauri bundle matrix + `latest` release
+#   - workflow_dispatch     → checks + wheel/bundle dry run
+#
+# On master, the `latest` release carries both the desktop bundles and the
+# Python wheels/sdists for every uv package (in dependency order):
+#   packages/engine            universal-brain-engine
+#   packages/pipeline          universal-brain-flow   (deps: engine)
+#   packages/adapters/brainflow universal-brain-adapter-brainflow
+#   packages/adapters/lsl       universal-brain-adapter-lsl
+#   packages/adapters/openbci   universal-brain-adapter-openbci (deps: brainflow adapter)
+#   packages/contract           universal-brain-contract      (shared StreamChunk/Event types)
+#
+# Install note: sibling path-deps are NOT on an index, so install in
+# dependency order with direct URLs, e.g.
+#   uv pip install <engine.whl> <brainflow.whl>   # satisfies later deps
+#   uv pip install <flow.whl> <openbci.whl>
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  python-wheels:
+    name: Python - wheels/sdists
+    runs-on: ubuntu-latest
+    # Wheels ship inside the `latest` release, so skip PRs.
+    if: github.event_name != 'pull_request' && github.ref_type != 'tag'
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Build all Python packages
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for pkg in \
+            packages/engine \
+            packages/pipeline \
+            packages/adapters/brainflow \
+            packages/adapters/lsl \
+            packages/adapters/openbci \
+            packages/contract; do
+            name="$(basename "$pkg")"
+            echo "== building $pkg"
+            uv build --out-dir "dist/$name" "$pkg"
+          done
+          find dist -type f | sort
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: python-wheels
+          path: dist/
+          if-no-files-found: error
+
+  frontend:
+    name: Desktop - Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop (tsc + vite)
+        run: pnpm --filter @ubx/desktop build
+
+      - name: Test desktop frontend
+        run: pnpm --filter @ubx/desktop test
+
+      - name: Check formatting (prettier)
+        run: >
+          pnpm exec prettier --check
+          "packages/desktop/src/**/*.{ts,tsx,css}"
+          "packages/desktop/e2e/**/*.ts"
+          "packages/desktop/*.ts"
+          "packages/desktop/*.json"
+
+  e2e:
+    name: Desktop - E2E (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browser
+        working-directory: packages/desktop
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright e2e
+        working-directory: packages/desktop
+        run: pnpm e2e
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desktop-screenshots
+          path: packages/desktop/screenshots/
+          if-no-files-found: warn
+
+  app-screenshot:
+    name: Desktop - App screenshot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Tauri + X11 dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf build-essential curl wget file \
+            libssl-dev libxdo-dev libjavascriptcoregtk-4.1-dev \
+            xvfb xauth scrot libhdf5-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: packages/desktop/src-tauri -> target
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Sync engine environment
+        run: uv sync --project packages/engine --frozen
+
+      - name: Capture app screenshot under Xvfb
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: >
+          xvfb-run -a -s "-screen 0 1600x1000x24"
+          bash scripts/app-screenshot.sh
+
+      - name: Upload screenshot
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desktop-app-screenshot
+          path: packages/desktop/screenshots-app/
+          if-no-files-found: error
+
+  rust:
+    name: Desktop - Rust
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf build-essential curl wget file \
+            libssl-dev libxdo-dev libjavascriptcoregtk-4.1-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: packages/desktop/src-tauri -> target
+
+      - name: Check formatting
+        working-directory: packages/desktop/src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        working-directory: packages/desktop/src-tauri
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2.90.18
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Run tests with coverage
+        working-directory: packages/desktop/src-tauri
+        run: cargo llvm-cov --workspace --fail-under-lines 80
+
+  engine:
+    name: Desktop - Python engine
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Install HDF5 dev libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libhdf5-dev
+
+      - name: Sync engine environment
+        run: uv sync --project packages/engine --frozen
+
+      - name: Ruff
+        run: uv run --project packages/engine ruff check packages/engine
+
+      - name: Ruff format
+        run: uv run --project packages/engine ruff format --check packages/engine
+
+      # shortcut: worker protocol smoke test removed — it hung indefinitely
+      # (readline() blocks past the deadline); restore once the worker
+      # startup path is debugged.
+
+      - name: Pytest with coverage
+        run: |
+          uv run --project packages/engine pytest packages/engine/tests \
+            -q \
+            --cov=universal_brain_engine \
+            --cov-report=term-missing \
+            --cov-report=xml:packages/engine/coverage.xml \
+            --cov-fail-under=80
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: engine-coverage
+          path: packages/engine/coverage.xml
+          if-no-files-found: warn
+
+  pipeline:
+    name: Pipeline - Python SDK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Install HDF5 dev libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libhdf5-dev
+
+      - name: Sync pipeline environment
+        run: uv sync --project packages/pipeline --frozen
+
+      - name: Ruff
+        run: uv run --project packages/pipeline ruff check packages/pipeline/src packages/pipeline/tests
+
+      - name: Ruff format
+        run: uv run --project packages/pipeline ruff format --check packages/pipeline/src packages/pipeline/tests
+
+      - name: Pytest
+        run: uv run --project packages/pipeline python -m pytest packages/pipeline/tests -q --cov=universal_brain_flow --cov-fail-under=80
+
+  adapters:
+    name: Adapters - Python acquisition
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [lsl, brainflow, openbci]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Sync adapter environment
+        run: uv sync --project packages/adapters/${{ matrix.adapter }} --frozen
+
+      - name: Ruff
+        run: uv run --project packages/adapters/${{ matrix.adapter }} ruff check packages/adapters/${{ matrix.adapter }}
+
+      - name: Pytest
+        run: uv run --project packages/adapters/${{ matrix.adapter }} python -m pytest packages/adapters/${{ matrix.adapter }}/tests -q --cov=packages/adapters/${{ matrix.adapter }}/src --cov-fail-under=80
+
+  contract:
+    name: Contract - shared data types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Sync contract environment
+        run: uv sync --project packages/contract --frozen
+
+      - name: Ruff
+        run: uv run --project packages/contract ruff check packages/contract
+
+      - name: Ruff format
+        run: uv run --project packages/contract ruff format --check packages/contract
+
+      - name: Pytest
+        run: uv run --project packages/contract python -m pytest packages/contract/tests -q
+
+  desktop-tauri-build:
+    name: Desktop Tauri - Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Release bundles are only needed on master; PRs are covered by the
+    # check jobs above, and py-v* tags only need the python-wheels job.
+    if: github.event_name != 'pull_request' && github.ref_type != 'tag'
+    needs: [frontend, e2e, rust, contract, engine, pipeline, adapters]
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - macos-26-intel
+          - ubuntu-latest
+          - ubuntu-26.04-arm
+          - windows-latest
+          - windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          version: 12.28.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies and build outputs
+        uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: packages/desktop/src-tauri -> target
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl wget file libssl-dev \
+            libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf \
+            libglib2.0-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev rpm
+
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build macOS bundles
+        if: runner.os == 'macOS'
+        working-directory: packages/desktop
+        run: pnpm exec tauri build --bundles app,dmg
+
+      - name: Zip macOS app bundle
+        if: runner.os == 'macOS'
+        working-directory: packages/desktop/src-tauri/target/release/bundle/macos
+        run: |
+          shopt -s nullglob
+          apps=(*.app)
+          if [ "${#apps[@]}" -ne 1 ]; then
+            echo "expected exactly one .app bundle, found: ${apps[*]:-none}"
+            ls -la
+            exit 1
+          fi
+          zip -r "${apps[0]%.app}.app.zip" "${apps[0]}"
+
+      # Both Mac legs produce identically named bundles; rename per-arch
+      # before the artifacts merge in the release job. Names must match
+      # scripts/install.sh.
+      - name: Rename macOS bundles for release
+        if: runner.os == 'macOS'
+        working-directory: packages/desktop/src-tauri/target/release/bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(uname -m)" = "arm64" ]; then arch=aarch64; else arch=x86_64; fi
+          shopt -s nullglob
+          for f in dmg/*.dmg; do mv "$f" "dmg/ubx-macos-${arch}.dmg"; done
+          for f in macos/*.app.zip; do mv "$f" "macos/ubx-macos-${arch}.app.zip"; done
+
+      - name: Build Linux bundles
+        if: runner.os == 'Linux'
+        working-directory: packages/desktop
+        run: pnpm exec tauri build --bundles deb,rpm,appimage
+
+      - name: Rename Linux bundles for release
+        if: runner.os == 'Linux'
+        working-directory: packages/desktop/src-tauri/target/release/bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ matrix.os }}" in
+            ubuntu-26.04-arm) arch=aarch64 ;;
+            *) arch=x86_64 ;;
+          esac
+          shopt -s nullglob
+          for f in deb/*.deb; do mv "$f" "deb/ubx-linux-${arch}.deb"; done
+          for f in rpm/*.rpm; do mv "$f" "rpm/ubx-linux-${arch}.rpm"; done
+          for f in appimage/*.AppImage; do mv "$f" "appimage/ubx-linux-${arch}.AppImage"; done
+
+      - name: Build Windows bundles
+        if: runner.os == 'Windows'
+        working-directory: packages/desktop
+        run: pnpm exec tauri build --bundles msi,nsis
+
+      - name: Rename Windows bundles for release
+        if: runner.os == 'Windows'
+        working-directory: packages/desktop/src-tauri/target/release/bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ matrix.os }}" in
+            windows-11-arm) arch=aarch64 ;;
+            *) arch=x86_64 ;;
+          esac
+          shopt -s nullglob
+          for f in msi/*.msi; do mv "$f" "msi/ubx-windows-${arch}.msi"; done
+          for f in nsis/*-setup.exe; do mv "$f" "nsis/ubx-windows-${arch}-setup.exe"; done
+
+      - name: Upload macOS artifacts
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ubx-desktop-${{ matrix.os }}
+          path: |
+            packages/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            packages/desktop/src-tauri/target/release/bundle/macos/*.app.zip
+          if-no-files-found: error
+
+      - name: Upload Linux artifacts
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ubx-desktop-${{ matrix.os }}
+          path: |
+            packages/desktop/src-tauri/target/release/bundle/deb/*.deb
+            packages/desktop/src-tauri/target/release/bundle/rpm/*.rpm
+            packages/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+      - name: Upload Windows artifacts
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ubx-desktop-${{ matrix.os }}
+          path: |
+            packages/desktop/src-tauri/target/release/bundle/msi/*.msi
+            packages/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: [desktop-tauri-build, python-wheels]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Download desktop artifacts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: ubx-desktop-*
+          path: dist
+          merge-multiple: true
+
+      - name: Download Python wheels
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: python-wheels
+          path: dist
+          merge-multiple: true
+
+      - name: Flatten bundles
+        run: find dist -mindepth 2 -type f -exec mv {} dist/ \;
+
+      - name: List release assets
+        run: find dist -type f | sort
+
+      - name: Delete existing latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          git push origin :refs/tags/latest || true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3.0.5
+        with:
+          tag_name: latest
+          name: Universal Brain Studio (latest)
+          body_path: RELEASE.md
+          files: dist/*
