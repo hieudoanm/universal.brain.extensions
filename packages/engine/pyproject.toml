@@ -2,20 +2,20 @@
 name = "universal-brain-engine"
 version = "0.1.0"
 description = "Scientific engine for Universal Brain Extensions"
-requires-python = ">=3.12"
+requires-python = "==3.15.3"
 dependencies = [
-    "fpdf2>=2.9.0",
-    "mne>=1.8",
-    "numpy>=2.5.5",
-    "umap-learn>=0.6.0",
-    "universal-brain>=0.1.1",
+    "fpdf2==2.9.0",
+    "mne==1.13.2",
+    "numpy==2.5.5",
+    "umap-learn==0.6.0",
+    "universal-brain==0.1.1",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0",
-    "pytest-cov>=6.0",
-    "ruff>=0.8",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
 ]
 
 [build-system]

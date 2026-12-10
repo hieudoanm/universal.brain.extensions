@@ -2,10 +2,10 @@
 name = "universal-brain-adapter-brainflow"
 version = "0.1.0"
 description = "BrainFlow acquisition adapter — streams any BrainFlow-supported board into a ring buffer"
-requires-python = ">=3.12"
+requires-python = "==3.15.3"
 dependencies = [
-    "brainflow>=5.15",
-    "numpy>=1.26",
+    "brainflow==5.24.0",
+    "numpy==2.5.5",
 ]
 
 [build-system]
@@ -14,9 +14,9 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0",
-    "pytest-cov>=6.0",
-    "ruff>=0.6",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
 ]
 
 [tool.hatch.build.targets.wheel]
