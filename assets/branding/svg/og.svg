@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <!-- brain glyph, reused as a clip for the particle field -->
+    <path id="brain" d="M208 0c-29.9 0-54.7 20.5-61.8 48.2-.8 0-1.4-.2-2.2-.2-35.3 0-64 28.7-64 64 0 4.8.6 9.5 1.7 14C52.5 138 32 166.6 32 200c0 12.6 3.2 24.3 8.3 34.9C16.3 248.7 0 274.3 0 304c0 33.3 20.4 61.9 49.4 73.9-.9 4.6-1.4 9.3-1.4 14.1 0 39.8 32.2 72 72 72 4.1 0 8.1-.5 12-1.2 9.6 28.5 36.2 49.2 68 49.2 39.8 0 72-32.2 72-72V64c0-35.3-28.7-64-64-64zm368 304c0-29.7-16.3-55.3-40.3-69.1 5.2-10.6 8.3-22.3 8.3-34.9 0-33.4-20.5-62-49.7-74 1-4.5 1.7-9.2 1.7-14 0-35.3-28.7-64-64-64-.8 0-1.5.2-2.2.2C422.7 20.5 397.9 0 368 0c-35.3 0-64 28.6-64 64v376c0 39.8 32.2 72 72 72 31.8 0 58.4-20.7 68-49.2 3.9.7 7.9 1.2 12 1.2 39.8 0 72-32.2 72-72 0-4.8-.5-9.5-1.4-14.1 29-12 49.4-40.6 49.4-73.9z"/>
+    <clipPath id="brainClip">
+      <use href="#brain" transform="translate(806 118) scale(0.56)"/>
+    </clipPath>
+    <pattern id="digitField" width="15" height="15" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.7" fill="#0082FB" opacity="0.55"/>
+      <circle cx="11" cy="11" r="1.2" fill="#66B2FF" opacity="0.35"/>
+    </pattern>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0064E0"/>
+      <stop offset="100%" stop-color="#0082FB"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="50%" cy="45%" r="75%">
+      <stop offset="0%" stop-color="#0C0E12"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </radialGradient>
+  </defs>
+
+  <!-- dark stage, Meta-style -->
+  <rect width="1200" height="630" fill="#000000"/>
+  <rect width="1200" height="630" fill="url(#vignette)"/>
+
+  <!-- faint blueprint grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1">
+    <path d="M0 157.5H1200M0 315H1200M0 472.5H1200M300 0V630M600 0V630M900 0V630"/>
+  </g>
+
+  <!-- particle brain: "a brain drawn in digits" -->
+  <g clip-path="url(#brainClip)">
+    <rect x="800" y="110" width="400" height="420" fill="url(#digitField)"/>
+    <rect x="800" y="110" width="400" height="420" fill="url(#blueGrad)" opacity="0.14"/>
+    <!-- sparse brighter "sample" dots for depth -->
+    <g fill="#9CCBFF">
+      <circle cx="880" cy="180" r="2.6" opacity="0.9"/>
+      <circle cx="960" cy="150" r="2.2" opacity="0.7"/>
+      <circle cx="1040" cy="200" r="2.8" opacity="0.85"/>
+      <circle cx="900" cy="260" r="2.4" opacity="0.75"/>
+      <circle cx="990" cy="330" r="2.6" opacity="0.9"/>
+      <circle cx="1080" cy="300" r="2.2" opacity="0.7"/>
+      <circle cx="940" cy="420" r="2.5" opacity="0.8"/>
+      <circle cx="1030" cy="470" r="2.3" opacity="0.7"/>
+      <circle cx="860" cy="480" r="2.2" opacity="0.6"/>
+      <circle cx="1120" cy="380" r="2.4" opacity="0.75"/>
+    </g>
+  </g>
+
+  <!-- logo mark: transparent, Meta blue -->
+  <g transform="translate(95 180) scale(0.55)">
+    <use href="#brain" fill="#0082FB"/>
+  </g>
+
+  <!-- wordmark + copy -->
+  <text x="80" y="505" font-family="Helvetica, Arial, sans-serif" font-size="50" font-weight="700" fill="#FFFFFF" letter-spacing="-0.5">Universal Brain Extensions</text>
+  <text x="80" y="552" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#94A3B8">An open neuroscience analysis platform — pipeline + Studio</text>
+  <text x="80" y="592" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="17" fill="#64748B" letter-spacing="1">validate → preprocess → embed → analyze → experiment</text>
+
+  <!-- section-style eyebrow, like the blog's numbered bands -->
+  <text x="80" y="118" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="18" fill="#0082FB" letter-spacing="3">REPRODUCIBLE NEUROSCIENCE PIPELINES</text>
+</svg>

@@ -1,0 +1,31 @@
+[project]
+name = "universal-brain-adapter-openbci"
+version = "0.0.1"
+description = "OpenBCI acquisition adapter — board presets over BrainFlow (Cyton, Ganglion, WiFi variants)"
+requires-python = "==3.15.2"
+dependencies = [
+    "universal-brain-adapter-brainflow",
+]
+
+[project.scripts]
+ubci-list = "universal_brain_openbci.cli:main"
+
+[tool.uv.sources]
+universal-brain-adapter-brainflow = { path = "../brainflow", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/universal_brain_openbci"]
+
+[tool.ruff]
+src = ["src"]

@@ -1,0 +1,57 @@
+{
+  "name": "@ubx/landing",
+  "version": "0.0.1",
+  "private": true,
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --cache --check .",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "predev": "kill-port 3000",
+    "dev": "next dev",
+    "prebuild": "rimraf .next out",
+    "build": "next build",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "daisyui": "5.8.3",
+    "highlight.js": "11.12.0",
+    "html-to-image": "1.11.13",
+    "marked": "18.4.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.5",
+    "@tailwindcss/typography": "0.5.20",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "31.0.1",
+    "kill-port": "2.0.1",
+    "prettier": "3.10.2",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "rimraf": "6.1.4",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "description": "universal.brain.extensions — static site for Universal Brain Extensions",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  },
+  "license": "MIT"
+}

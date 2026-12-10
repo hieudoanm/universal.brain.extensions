@@ -1,0 +1,11 @@
+# Test coverage output (vitest run --coverage)
+coverage/
+
+# Local env overrides
+.env
+.env.*
+
+# Screenshot snapshots (e2e/screenshots.spec.ts)
+screenshots/
+
+.turbo
