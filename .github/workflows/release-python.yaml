@@ -1,0 +1,75 @@
+name: python-release
+
+# Builds wheels + sdists for every Python package in the repo and attaches
+# them to a GitHub release.
+#
+#   - push tag `py-v<semver>`  → build + create release `py-v<semver>`
+#   - workflow_dispatch        → build + upload artifacts only (dry run)
+#
+# Packages built (in dependency order):
+#   packages/engine            universal-brain-engine
+#   packages/pipeline          universal-brain-flow   (deps: engine)
+#   packages/adapters/brainflow universal-brain-adapter-brainflow
+#   packages/adapters/lsl       universal-brain-adapter-lsl
+#   packages/adapters/openbci   universal-brain-adapter-openbci (deps: brainflow adapter)
+#
+# Install note: sibling path-deps are NOT on an index, so install in
+# dependency order with direct URLs, e.g.
+#   uv pip install <engine.whl> <brainflow.whl>   # satisfies later deps
+#   uv pip install <flow.whl> <openbci.whl>
+
+on:
+  push:
+    tags: ['py-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wheels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build all Python packages
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for pkg in \
+            packages/engine \
+            packages/pipeline \
+            packages/adapters/brainflow \
+            packages/adapters/lsl \
+            packages/adapters/openbci; do
+            name="$(basename "$pkg")"
+            echo "== building $pkg"
+            uv build --out-dir "dist/$name" "$pkg"
+          done
+          find dist -type f | sort
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-wheels
+          path: dist/
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/py-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "${{ github.ref_name }}" \
+            --title "Python packages ${GITHUB_REF_NAME}" \
+            --notes "Wheels + sdists for universal-brain-engine, universal-brain-flow and the acquisition adapters. Install in dependency order (engine → flow, brainflow → openbci) — sibling path-deps are not on an index." \
+            dist/*/*.whl dist/*/*.tar.gz

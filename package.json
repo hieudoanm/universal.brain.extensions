@@ -1,0 +1,46 @@
+{
+  "name": "@ubx/workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Universal Brain Extensions — open-source extensions for Meta's Universal Brain Model: Studio (desktop), Pipeline (SDK + CLI) and Engine",
+  "license": "MIT",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "26.15.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ubx/desktop dev",
+    "build": "pnpm --filter @ubx/desktop build",
+    "tauri": "pnpm --filter @ubx/desktop tauri",
+    "desktop:dev": "pnpm --filter @ubx/desktop dev",
+    "desktop:build": "pnpm --filter @ubx/desktop build",
+    "landing:dev": "pnpm --filter @ubx/landing dev",
+    "landing:build": "pnpm --filter @ubx/landing build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "turbo run format",
+    "format:check": "turbo run format:check",
+    "check": "./scripts/check.sh",
+    "setup": "./scripts/setup.sh",
+    "install:app": "./scripts/install.sh",
+    "prepare": "husky || true"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "prettier": "3.10.2",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "turbo": "2.11.14"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,json,jsonc,md,mdx,css,scss,html,yml,yaml}": "prettier --cache --write"
+  },
+  "author": {
+    "name": "hieudoanm",
+    "email": "hieu.doan.professional@gmail.com",
+    "url": "https://hieudoanm.github.io"
+  }
+}

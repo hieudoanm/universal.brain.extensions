@@ -1,0 +1,78 @@
+---
+order: 7
+---
+
+# Engine methods
+
+All methods are dispatched by the `METHODS` table in
+`packages/engine/src/universal_brain_engine/worker.py`. `params` keys are
+snake_case; `project_root` is required by project-scoped methods.
+
+## System
+
+| Method        | Params   | Returns                                  |
+| ------------- | -------- | ---------------------------------------- |
+| `ping`        | —        | liveness payload                         |
+| `health`      | —        | python version, package versions, status |
+| `jobs.cancel` | `job_id` | cancellation acknowledgement             |
+
+## Datasets
+
+| Method                     | Params                                                                                          | Returns                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `datasets.list_recordings` | `project_root`                                                                                  | recording entries in the project               |
+| `datasets.import_file`     | `project_root`, `source_path`                                                                   | imported recording entry                       |
+| `datasets.inspect`         | `path`                                                                                          | recording metadata (channels, sfreq, duration) |
+| `datasets.validate`        | `path`                                                                                          | validation report (`valid`, `errors`, `info`)  |
+| `datasets.preprocess`      | `path`, `out_path`, `lowpass?`, `highpass?`, `resample?`, `tmin?`, `tmax?`, `interpolate_bads?` | filtered/resampled `.fif` + result             |
+| `datasets.fetch`           | `name`                                                                                          | downloaded public dataset path                 |
+| `datasets.fetchers`        | —                                                                                               | available dataset fetchers                     |
+| `datasets.preview`         | `path`, `channel_names?`, `t_start?`, `t_end?`, `max_samples?` (default 4000)                   | downsampled `.npy` trace + meta                |
+
+## Models
+
+| Method             | Params                                                                                           | Returns                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `models.catalogue` | —                                                                                                | available model sizes                               |
+| `models.status`    | —                                                                                                | download/install state per size                     |
+| `models.download`  | `size`                                                                                           | download result; streams `models.download.progress` |
+| `models.inference` | `recording_path`, `size`, `device`, `starts?`, `duration?` (8.0), `max_windows?` (32), `job_id?` | predictions; streams `models.inference.progress`    |
+
+## Analytics / brain
+
+| Method                | Params                                                                                   | Returns                            |
+| --------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
+| `embeddings.list`     | `project_root`                                                                           | stored embedding files             |
+| `analytics.pca`       | `path`, `n_components?` (3)                                                              | PCA projection of embeddings       |
+| `analytics.umap`      | `path`, `n_components?` (2), `n_neighbors?` (15), `min_dist?` (0.1), `random_state?` (0) | UMAP projection of embeddings      |
+| `analytics.tsne`      | `path`, `n_components?` (2), `perplexity?` (30.0), `random_state?` (0)                   | t-SNE projection of embeddings     |
+| `analytics.cluster`   | `path`, `n_clusters?` (4), `random_state?` (0)                                           | KMeans cluster labels              |
+| `analytics.bandpower` | `path`, `out_dir?`, `window_s?` (4.0), `max_windows?`                                    | bandpower features → `.npy`        |
+| `brain.sensors`       | `path`                                                                                   | sensor/channel layout for 3D views |
+| `brain.surfaces`      | `mesh?` (`fsaverage5`)                                                                   | cortical surface meshes            |
+
+## Experiments
+
+| Method                | Params                                                                                                                                                                                                        | Returns                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `experiments.run`     | `project_root`, `embedding_path`, `model?` (`logistic_regression`), `split?` (`block`), `test_size?` (0.25), `seed?` (0), `labels?`, `label_source?` (`events`), `include_codes?`, `groups?`, `cv_folds?` (0) | run record with metrics      |
+| `experiments.list`    | `project_root`                                                                                                                                                                                                | past experiment runs         |
+| `experiments.compare` | `project_root`, `a`, `b`                                                                                                                                                                                      | metric diff between two runs |
+
+## Benchmarks / reports
+
+| Method            | Params                                                                                          | Returns                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `benchmarks.info` | —                                                                                               | devices, tasks, models, suites, hardware (CUDA) |
+| `benchmarks.run`  | `project_root`, `device`, `tasks`, `models?`, `datasets?`, `debug?` (true), `download?` (false) | benchmark run record                            |
+| `benchmarks.list` | `project_root`                                                                                  | past benchmark runs                             |
+| `reports.export`  | `project_root`, `record_path`, `format?` (`markdown`)                                           | exported report file                            |
+| `reports.list`    | `project_root`                                                                                  | report files in the project                     |
+
+## Events
+
+Progress methods emit events (see
+[Engine protocol](../guides/engine-protocol.md)):
+
+- `models.download.progress` — `{repo, done, total, size}`
+- `models.inference.progress` — `{stage, fraction, detail}` + `job_id`
