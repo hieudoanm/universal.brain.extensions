@@ -1,0 +1,190 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@plugin 'daisyui' {
+  themes:
+    ubx-dark --default,
+    ubx-light;
+}
+
+@plugin 'daisyui/theme' {
+  name: 'ubx-light';
+  default: false;
+  prefersdark: false;
+  color-scheme: 'light';
+  --color-base-100: oklch(98% 0.004 80);
+  --color-base-200: oklch(96% 0.005 80);
+  --color-base-300: oklch(93% 0.006 75);
+  --color-base-content: oklch(24% 0.01 60);
+  --color-primary: oklch(62% 0.2 255);
+  --color-primary-content: oklch(98% 0.01 255);
+  --color-secondary: oklch(60% 0.14 205);
+  --color-secondary-content: oklch(98% 0.01 205);
+  --color-accent: oklch(58% 0.17 300);
+  --color-accent-content: oklch(98% 0.01 300);
+  --color-neutral: oklch(30% 0.012 255);
+  --color-neutral-content: oklch(95% 0.005 250);
+  --color-info: oklch(52% 0.12 230);
+  --color-info-content: oklch(98% 0.01 250);
+  --color-success: oklch(52% 0.13 155);
+  --color-success-content: oklch(98% 0.01 250);
+  --color-warning: oklch(60% 0.13 75);
+  --color-warning-content: oklch(24% 0.02 75);
+  --color-error: oklch(55% 0.18 25);
+  --color-error-content: oklch(98% 0.01 25);
+  /* Extended Palette */
+  --color-red: oklch(55% 0.18 25);
+  --color-orange: oklch(58% 0.14 50);
+  --color-yellow: oklch(60% 0.13 75);
+  --color-green: oklch(52% 0.13 155);
+  --color-blue: oklch(62% 0.2 255);
+  --color-purple: oklch(58% 0.17 300);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin 'daisyui/theme' {
+  name: 'ubx-dark';
+  default: true;
+  prefersdark: true;
+  color-scheme: 'dark';
+  --color-base-100: oklch(19% 0.006 60);
+  --color-base-200: oklch(16% 0.005 60);
+  --color-base-300: oklch(22% 0.006 60);
+  --color-base-content: oklch(85% 0.01 80);
+  --color-primary: oklch(66% 0.18 255);
+  --color-primary-content: oklch(98% 0.01 255);
+  --color-secondary: oklch(66% 0.13 205);
+  --color-secondary-content: oklch(98% 0.01 205);
+  --color-accent: oklch(66% 0.16 300);
+  --color-accent-content: oklch(98% 0.01 300);
+  --color-neutral: oklch(28% 0.012 255);
+  --color-neutral-content: oklch(85% 0.01 250);
+  --color-info: oklch(62% 0.12 230);
+  --color-info-content: oklch(98% 0.01 250);
+  --color-success: oklch(62% 0.14 155);
+  --color-success-content: oklch(98% 0.01 250);
+  --color-warning: oklch(72% 0.14 80);
+  --color-warning-content: oklch(25% 0.05 80);
+  --color-error: oklch(60% 0.19 25);
+  --color-error-content: oklch(98% 0.01 25);
+  /* Extended Palette */
+  --color-red: oklch(60% 0.19 25);
+  --color-orange: oklch(68% 0.14 55);
+  --color-yellow: oklch(72% 0.14 80);
+  --color-green: oklch(62% 0.14 155);
+  --color-blue: oklch(66% 0.18 255);
+  --color-purple: oklch(66% 0.16 300);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.25rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+/* theme toggle icons: moon shows in light mode, sun in dark mode */
+[data-theme='ubx-dark'] .theme-icon-moon,
+[data-theme='ubx-light'] .theme-icon-sun {
+  display: none;
+}
+
+/* ---------- docs prose (Tailwind Typography, literal theme values) ---------- */
+
+.prose {
+  --tw-prose-body: var(--color-base-content);
+  --tw-prose-headings: var(--color-base-content);
+  --tw-prose-lead: #6b7280;
+  --tw-prose-links: var(--color-primary);
+  --tw-prose-bold: var(--color-base-content);
+  --tw-prose-counters: #6b7280;
+  --tw-prose-bullets: var(--color-base-300);
+  --tw-prose-hr: var(--color-base-300);
+  --tw-prose-quotes: #6b7280;
+  --tw-prose-quote-borders: var(--color-primary);
+  --tw-prose-captions: #6b7280;
+  --tw-prose-code: var(--color-base-content);
+  --tw-prose-pre-code: #e8e8e8;
+  --tw-prose-pre-bg: #111827;
+  --tw-prose-th-borders: var(--color-base-300);
+  --tw-prose-td-borders: var(--color-base-300);
+}
+
+[data-theme='ubx-dark'] .prose {
+  --tw-prose-lead: #9ca3af;
+  --tw-prose-counters: #9ca3af;
+  --tw-prose-quotes: #9ca3af;
+  --tw-prose-captions: #9ca3af;
+}
+
+/* ---------- highlight.js token colors (pre blocks stay dark in both themes) ---------- */
+
+.hljs-comment,
+.hljs-quote {
+  color: #8b949e;
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-type,
+.hljs-built_in,
+.hljs-meta .hljs-keyword {
+  color: #ff7b72;
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute .hljs-value {
+  color: #a5d6ff;
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-symbol {
+  color: #79c0ff;
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-name,
+.hljs-section {
+  color: #d2a8ff;
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property,
+.hljs-params {
+  color: #ffa657;
+}
+
+.hljs-tag,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: #7ee787;
+}
+
+.hljs-deletion,
+.hljs-meta {
+  color: #ff7b72;
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}

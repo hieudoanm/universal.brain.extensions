@@ -1,0 +1,28 @@
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Rust / Tauri
+target/
+src-tauri/gen/
+src-tauri/Cargo.lock.bak
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# OS
+.DS_Store
+
+# Playwright
+playwright-report/
+blob-report/
+test-results/
+
+# Turbo
+.turbo
