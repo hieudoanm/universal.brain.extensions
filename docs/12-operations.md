@@ -34,6 +34,12 @@ pnpm tauri dev         # full app with Rust shell + engine worker
   ≤ 4000.
 - `ProjectStore` paths are canonicalised at creation; moving a project
   folder externally breaks `root_path` until re-opened.
+- Pipeline: `ubflow experiment compare a.json b.json` is the fastest way
+  to diff two `experiment.json` records; stages fail atomically — the
+  record is written with `status: "failed"` + `error` before exit.
+- Adapters need real hardware to exercise end-to-end; CI covers them
+  via faked SDKs. `ubci-list` prints the OpenBCI board presets without
+  opening a device.
 
 ## Security
 

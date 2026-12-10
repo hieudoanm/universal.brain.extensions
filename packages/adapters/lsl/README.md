@@ -74,8 +74,9 @@ max_chunk=1024, resolve_timeout=5.0)`
 - `stop()` — stops the thread and closes the inlet.
 - `read(n_samples=None, timeout=1.0)` — newest `(channels, n)` window as
   float32, or `None` on timeout/stop.
-- `sfreq`, `n_channels`, `channel_names` — from the resolved `StreamInfo`,
-  valid after `start()`.
+- `sfreq`, `n_channels`, `channel_names`, `channel_units` — from the resolved
+  `StreamInfo`, valid after `start()`. `dropped_samples` counts samples lost
+  to ring-buffer overflow.
 - Context manager (`with`).
 
 ## Stream discovery

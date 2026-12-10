@@ -90,6 +90,29 @@ def test_read_times_out_with_no_data(monkeypatch):
         src.stop()
 
 
+def test_dropped_samples_counted(fake_shim):
+    src = BrainflowSource(0)
+    src._max_samples = 100
+    src._push(np.zeros((8, 150), dtype=np.float32))
+    assert src.dropped_samples == 50
+    # buffer drained → push under capacity drops nothing
+    with src._lock:
+        src._chunks.clear()
+        src._size = 0
+    src._push(np.zeros((8, 10), dtype=np.float32))
+    assert src.dropped_samples == 50
+
+
+def test_channel_units_unknown(fake_shim):
+    src = BrainflowSource(0)
+    assert src.channel_units == []
+    src.start()
+    try:
+        assert src.channel_units == [None] * 8
+    finally:
+        src.stop()
+
+
 def test_params_forwarded_to_shim(fake_shim):
     src = BrainflowSource(
         0, serial_port="/dev/ttyUSB0", mac_address="AA:BB", ip_address="10.0.0.2"

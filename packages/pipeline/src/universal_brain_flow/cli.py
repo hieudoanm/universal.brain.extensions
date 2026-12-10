@@ -105,6 +105,7 @@ def _cmd_experiment(args) -> int:
             label_source=args.label_source,
             groups=args.groups.split(",") if args.groups else None,
             cv_folds=args.cv_folds,
+            embargo_windows=args.embargo_windows,
         )
         _print(rec)
         return 0
@@ -244,6 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--label-source", default="index", choices=["events", "index"])
     p.add_argument("--groups", help="comma-separated group ids")
     p.add_argument("--cv-folds", type=int, default=0)
+    p.add_argument("--embargo-windows", type=int, default=0)
     p.set_defaults(func=_cmd_experiment)
     p = ex_sub.add_parser("list")
     p.add_argument("project_root")

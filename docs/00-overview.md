@@ -31,15 +31,27 @@ data leaving the machine.
 
 ## Scope
 
-- **In scope**: local-first desktop app; project/workspace management;
-  neuroscience recording import and inspection (MNE-readable formats);
-  Python scientific engine (torch, MNE, nibabel, nilearn, scikit-learn);
-  job tracking with progress; system monitoring.
-- **Out of scope**: cloud sync, accounts, collaboration, web deployment.
+- **In scope**: the whole monorepo —
+  - `packages/desktop` — Studio, the local-first desktop workbench (Tauri 2
+    - React + Rust);
+  - `packages/engine` — `universal_brain_engine`, the Python scientific
+    backend (torch, MNE, nibabel, nilearn, scikit-learn, neuralbench)
+    exposed as a stdio JSONL worker;
+  - `packages/pipeline` — `universal_brain_flow` SDK + `ubflow` CLI for
+    headless, reproducible pipelines;
+  - `packages/adapters` — live EEG acquisition sources (LSL, OpenBCI,
+    BrainFlow) as `(channels, samples)` ring buffers;
+  - `packages/landing` — Next.js static site: downloads, browsable docs
+    (`md/docs/`) and blog/study posts (`md/blog/` + `notebooks/blog/`).
+- **Out of scope**: cloud sync, accounts, collaboration, web deployment of
+  the app itself (the landing site is static marketing/docs only).
 
 ## Architecture in one paragraph
 
-A React + TypeScript frontend in a Tauri 2 shell talks to a Rust core,
-which spawns a long-lived Python worker (`universal_brain_engine.worker`) over a
-JSON-RPC stdio protocol. Heavy scientific work happens in the engine;
-the shell stays responsive and renders state from zustand stores.
+Studio: a React + TypeScript frontend in a Tauri 2 shell talks to a Rust
+core, which spawns a long-lived Python worker
+(`universal_brain_engine.worker`) over a JSON-RPC stdio protocol. Heavy
+scientific work happens in the engine; the shell stays responsive and
+renders state from zustand stores. Pipeline calls the same engine
+functions in-process (no worker); Adapters are standalone `uv` projects
+producing ring-buffer windows for future real-time decoding.

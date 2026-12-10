@@ -68,6 +68,7 @@ class BrainflowSource:
         self._thread: threading.Thread | None = None
         self._sfreq = 0.0
         self._n_channels = 0
+        self._dropped = 0
 
     # -- metadata (valid after start()) -------------------------------------
 
@@ -82,6 +83,16 @@ class BrainflowSource:
     @property
     def channel_names(self) -> list[str]:
         return [f"ch{i}" for i in range(self._n_channels)]
+
+    @property
+    def channel_units(self) -> list[str | None]:
+        # BrainFlow does not expose per-channel physical units.
+        return [None] * self._n_channels
+
+    @property
+    def dropped_samples(self) -> int:
+        """Total samples discarded by ring-buffer overflow since start()."""
+        return self._dropped
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -157,6 +168,7 @@ class BrainflowSource:
             self._size += arr.shape[1]
             while self._size > (self._max_samples or 0) and self._chunks:
                 excess = self._size - (self._max_samples or 0)
+                self._dropped += excess
                 first = self._chunks[0]
                 if first.shape[1] <= excess:
                     self._size -= first.shape[1]

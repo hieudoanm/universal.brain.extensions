@@ -10,8 +10,9 @@ from universal_brain_lsl.source import LslSource
 
 
 class FakeChannel:
-    def __init__(self, label):
+    def __init__(self, label, unit="microvolts"):
         self.label = label
+        self.unit = unit
 
 
 class FakeInfo:
@@ -79,6 +80,27 @@ def test_read_returns_newest_window(fake_pylsl):
         assert window.dtype == np.float32
     finally:
         src.stop()
+
+
+def test_channel_units_from_stream(fake_pylsl):
+    src = LslSource()
+    src.start()
+    try:
+        assert src.channel_units == ["microvolts"] * 3
+    finally:
+        src.stop()
+
+
+def test_dropped_samples_counted(fake_pylsl):
+    src = LslSource()
+    src._max_samples = 100
+    src._push(np.zeros((3, 150), dtype=np.float32))
+    assert src.dropped_samples == 50
+    with src._lock:
+        src._chunks.clear()
+        src._size = 0
+    src._push(np.zeros((3, 10), dtype=np.float32))
+    assert src.dropped_samples == 50
 
 
 def test_no_stream_raises(fake_pylsl, monkeypatch):

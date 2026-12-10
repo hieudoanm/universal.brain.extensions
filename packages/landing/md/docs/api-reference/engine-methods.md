@@ -18,16 +18,16 @@ snake_case; `project_root` is required by project-scoped methods.
 
 ## Datasets
 
-| Method                     | Params                                                                                          | Returns                                        |
-| -------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `datasets.list_recordings` | `project_root`                                                                                  | recording entries in the project               |
-| `datasets.import_file`     | `project_root`, `source_path`                                                                   | imported recording entry                       |
-| `datasets.inspect`         | `path`                                                                                          | recording metadata (channels, sfreq, duration) |
-| `datasets.validate`        | `path`                                                                                          | validation report (`valid`, `errors`, `info`)  |
-| `datasets.preprocess`      | `path`, `out_path`, `lowpass?`, `highpass?`, `resample?`, `tmin?`, `tmax?`, `interpolate_bads?` | filtered/resampled `.fif` + result             |
-| `datasets.fetch`           | `name`                                                                                          | downloaded public dataset path                 |
-| `datasets.fetchers`        | —                                                                                               | available dataset fetchers                     |
-| `datasets.preview`         | `path`, `channel_names?`, `t_start?`, `t_end?`, `max_samples?` (default 4000)                   | downsampled `.npy` trace + meta                |
+| Method                     | Params                                                                                          | Returns                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `datasets.list_recordings` | `project_root`                                                                                  | recording entries in the project                                          |
+| `datasets.import_file`     | `project_root`, `source_path`                                                                   | imported recording entry                                                  |
+| `datasets.inspect`         | `path`                                                                                          | recording metadata (channels, types, units, sfreq, duration, annotations) |
+| `datasets.validate`        | `path`                                                                                          | validation report (`valid`, `errors`, `info`)                             |
+| `datasets.preprocess`      | `path`, `out_path`, `lowpass?`, `highpass?`, `resample?`, `tmin?`, `tmax?`, `interpolate_bads?` | filtered/resampled `.fif` + result                                        |
+| `datasets.fetch`           | `name`                                                                                          | downloaded public dataset path                                            |
+| `datasets.fetchers`        | —                                                                                               | available dataset fetchers                                                |
+| `datasets.preview`         | `path`, `channel_names?`, `t_start?`, `t_end?`, `max_samples?` (default 4000)                   | downsampled `.npy` trace + meta                                           |
 
 ## Models
 
@@ -53,11 +53,11 @@ snake_case; `project_root` is required by project-scoped methods.
 
 ## Experiments
 
-| Method                | Params                                                                                                                                                                                                        | Returns                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `experiments.run`     | `project_root`, `embedding_path`, `model?` (`logistic_regression`), `split?` (`block`), `test_size?` (0.25), `seed?` (0), `labels?`, `label_source?` (`events`), `include_codes?`, `groups?`, `cv_folds?` (0) | run record with metrics      |
-| `experiments.list`    | `project_root`                                                                                                                                                                                                | past experiment runs         |
-| `experiments.compare` | `project_root`, `a`, `b`                                                                                                                                                                                      | metric diff between two runs |
+| Method                | Params                                                                                                                                                                                                                                | Returns                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `experiments.run`     | `project_root`, `embedding_path`, `model?` (`logistic_regression`), `split?` (`block`), `test_size?` (0.25), `seed?` (0), `labels?`, `label_source?` (`events`), `include_codes?`, `groups?`, `cv_folds?` (0), `embargo_windows?` (0) | run record with metrics      |
+| `experiments.list`    | `project_root`                                                                                                                                                                                                                        | past experiment runs         |
+| `experiments.compare` | `project_root`, `a`, `b`                                                                                                                                                                                                              | metric diff between two runs |
 
 ## Benchmarks / reports
 

@@ -121,6 +121,69 @@ def test_cv_folds(tmp_path, embedding):
     assert "mean" in rec["cv"]
 
 
+def test_embargo_block_split(tmp_path, embedding):
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        label_source="none",
+        split="block",
+        test_size=0.25,
+        embargo_windows=3,
+    )
+    # 40 windows, test_size 0.25 → test starts at 30; embargo drops
+    # train indices 27-29, so train shrinks from 30 to 27.
+    assert rec["train_size"] == 27
+    assert rec["test_size_actual"] == 10
+    assert rec["embargo_windows"] == 3
+    assert any("embargo" in w for w in rec["warnings"])
+
+
+def test_embargo_warns_on_non_block(tmp_path, embedding):
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        label_source="none",
+        split="random",
+        seed=0,
+        embargo_windows=2,
+    )
+    assert any("embargo" in w for w in rec["warnings"])
+
+
+def test_cv_uses_group_folds(tmp_path, embedding):
+    # 4 groups ≥ 2 folds → GroupKFold path (labels alternate → clf).
+    groups = [f"g{i % 4}" for i in range(40)]
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        groups=groups,
+        label_source="none",
+        split="group",
+        cv_folds=2,
+    )
+    assert rec["cv"]["kind"] == "group"
+    assert rec["cv"]["folds"] == 2
+
+
+def test_cv_fallback_when_groups_fewer_than_folds(tmp_path, embedding):
+    groups = ["g1"] * 20 + ["g2"] * 20  # 2 groups < 3 folds
+    rec = runner.run_experiment(
+        str(tmp_path),
+        str(embedding),
+        labels=labels_alt(),
+        groups=groups,
+        label_source="none",
+        split="random",
+        seed=0,
+        cv_folds=3,
+    )
+    assert rec["cv"]["kind"] == "kfold"
+    assert any("fell back" in w for w in rec["warnings"])
+
+
 def test_unknown_model_rejected(tmp_path, embedding):
     with pytest.raises(ValueError, match="unknown model"):
         runner._make_model("gradient_boosted_trees", 0)

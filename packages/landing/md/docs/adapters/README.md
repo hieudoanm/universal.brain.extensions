@@ -19,6 +19,8 @@ All three expose the same interface:
 src = SomeSource(...)   # see below
 src.start()
 print(src.sfreq, src.n_channels, src.channel_names)
+print(src.channel_units)     # per-channel units or None when unknown
+print(src.dropped_samples)   # samples lost to ring-buffer overflow
 window = src.read(256)  # newest (channels, <=256) samples, or None on timeout
 src.stop()
 # or: with SomeSource(...) as src: ...
@@ -124,6 +126,10 @@ while True:
 - **No hardware in tests** — suites fake the vendor SDKs; real serial/WiFi
   connections, board-specific params and disconnect handling are untested.
 - `channel_names` are generic (`ch0…chN`) for BrainFlow boards — BrainFlow
-  doesn't expose per-electrode labels.
+  doesn't expose per-electrode labels. `channel_units` is likewise `[None, …]`
+  there; LSL exposes the stream's declared units.
+- If the consumer falls behind, the ring buffer drops the oldest samples — watch
+  `dropped_samples` to detect gaps rather than silently decoding discontinuous
+  data.
 - These are acquisition only — decoding, actuation and experiment tracking are
   separate concerns (pipeline/engine today, a dedicated BCI package later).

@@ -41,4 +41,36 @@ export (`reports.export`/`list`).
 Engine source bundled as a Tauri resource; `tauri build` produces
 `.app`/`.dmg`, `.deb`/`.AppImage`, NSIS/MSI bundles;
 `scripts/install-local.sh` installs from a checkout and
-`scripts/install.sh` fetches release artifacts.
+`scripts/install.sh` fetches release artifacts. CI publishes `ubx-*`
+assets to a `latest` release on `master`.
+
+## Phase 8 — Repo → extensions monorepo (done)
+
+Rebranded `universal.brain.studio` → `universal.brain.extensions`;
+`ubs`/`@ubs` → `ubx`/`@ubx`; landing moved to `packages/landing` with
+`/docs` (renders `md/docs/`) and `/blog` (renders `md/blog/` + runnable
+study notebooks); `docs/` retained as the internal spec (00–13).
+
+## Phase 9 — Pipeline extension (done)
+
+`packages/pipeline`: `universal_brain_flow` SDK (`Dataset`, `Pipeline`,
+9 built-in stages, `register_stage`) + `ubflow` CLI (dataset/preprocess/
+analysis/experiment/export/pipeline). Depends on the engine as a path
+dependency; standalone `uv` project.
+
+## Phase 10 — Live acquisition adapters (done)
+
+`packages/adapters/`: `universal-brain-adapter-{lsl,openbci,brainflow}`
+sharing the ring-buffer `Source` contract, fakeable SDKs for hardware-free
+tests, 80% coverage gate in `check.sh` + CI.
+
+## Phase 11 — E2E & screenshots (done)
+
+Playwright e2e with mocked Tauri IPC (`e2e/tauri-mock.js`,
+`e2e/fixtures.ts`); `screenshots.spec.ts` captures numbered workspace
+PNGs; `app-screenshot` CI job captures the real Tauri window under Xvfb.
+
+## Post-launch backlog (tracked in 13-use-case-coverage.md)
+
+Typed `Recording` contract, GroupKFold/embargo splits, adapter
+cancellation/back-pressure, token-level decode outputs.

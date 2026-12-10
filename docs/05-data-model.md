@@ -45,7 +45,9 @@ units`. Previews are decimated `.npy` files rendered via
 ## Analytics / brain
 
 - **EmbeddingFile** — `embeddings.list` row: path, shape, size.
-- **PcaResult** — `analytics.pca` result: coords, explained variance.
+- **PcaResult / UmapResult / TsneResult / ClusterResult** —
+  `analytics.*` results: coords (+explained variance for PCA), cluster
+  labels/inertia/silhouette; `AnalysisMethod` = `pca|umap|tsne|cluster`.
 - **SensorData / SensorChannel** — `brain.sensors` result: channel
   positions, kinds, coil types, bad flags, coordinate frame, unit.
 
@@ -53,6 +55,32 @@ units`. Previews are decimated `.npy` files rendered via
 
 - **ExperimentRecord** — `experiments.run`/`list` row: split strategy,
   model, metrics, CV scores, warnings, software versions.
+- **ExperimentCompare** — `experiments.compare` result: per-metric
+  `{a, b, delta}` between two runs.
 - **BenchmarkInfo / BenchmarkRun** — `benchmarks.*` payloads: devices,
   tasks, models, suites, CUDA availability, run records.
 - **ReportFile** — `reports.list` row: path, name, size.
+
+## Pipeline (`packages/pipeline`)
+
+- **Pipeline record** (`experiment.json`) — `id, created_at, status,
+error, duration_s, dataset {path,name,sha256,format,kind,sfreq,
+n_channels,duration_s}, stages [{name,params,outputs|result}], out_dir,
+versions {python, universal-brain-flow, universal-brain-engine, torch}`.
+  Written on success _and_ failure; reloaded via `load_record`, diffed via
+  `compare`.
+- **Stage context** — internal dict threaded through stages:
+  `dataset`, `data_path` (set by `preprocess`), `pooled_path` (set by
+  `features`/`embed`), `out_dir`, `params`. Custom stages registered via
+  `register_stage(name, fn)` receive it and return JSON-serialisable dicts.
+
+## Adapters (`packages/adapters`)
+
+- **Source contract** — `start()`/`stop()`/`__enter__`/`__exit__`,
+  `read(n_samples=None, timeout=1.0)` → newest `(channels, n)` float32
+  window or `None`, properties `sfreq`, `n_channels`, `channel_names`.
+  Implementations: `LslSource` (pylsl), `BrainflowSource` (BoardShim),
+  `OpenBCISource` (BrainFlow presets + `BOARDS` name map).
+- Ring buffer holds ~`buffer_s`/`max_buffer_s` seconds (default 30); on
+  overflow the oldest samples are dropped silently (no counter — see
+  `docs/13-use-case-coverage.md` gap analysis).

@@ -90,7 +90,8 @@ poll_samples=32, buffer_s=30.0)`
   enough to call after a failed `start()`).
 - `read(n_samples=None, timeout=1.0)` — newest `(channels, n)` window, or
   `None` if fewer than `n` samples arrive within `timeout`.
-- `sfreq`, `n_channels`, `channel_names` — valid after `start()`.
+- `sfreq`, `n_channels`, `channel_names`, `channel_units` (`[None, …]` —
+  BrainFlow doesn't expose units), `dropped_samples` — valid after `start()`.
 - Context manager (`with`) — `start()`/`stop()`.
 
 ## How it works

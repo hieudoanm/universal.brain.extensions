@@ -160,6 +160,24 @@ def inspect(path: str) -> dict[str, Any]:
     for t in info.get_channel_types():
         type_counts[t] = type_counts.get(t, 0) + 1
 
+    # FIFF unit codes for the common physiological units; anything else is
+    # reported as its raw code rather than guessed.
+    unit_labels = {107: "V", 112: "T", 4: "A"}
+    unit_counts: dict[str, int] = {}
+    for ch in info["chs"]:
+        label = unit_labels.get(int(ch.get("unit", -1)), str(ch.get("unit")))
+        unit_counts[label] = unit_counts.get(label, 0) + 1
+
+    annotations = [
+        {"onset": float(onset), "duration": float(duration), "description": desc}
+        for onset, duration, desc in zip(
+            raw.annotations.onset,
+            raw.annotations.duration,
+            raw.annotations.description,
+            strict=True,
+        )
+    ][:500]
+
     return {
         "path": str(p),
         "name": p.name,
@@ -170,6 +188,9 @@ def inspect(path: str) -> dict[str, Any]:
         "n_channels": info["nchan"],
         "channel_names": list(info["ch_names"]),
         "channel_types": type_counts,
+        "channel_units": unit_counts,
+        "n_annotations": len(raw.annotations),
+        "annotations": annotations,
         "bads": list(info["bads"]),
         "meas_date": str(info["meas_date"]),
         "description": info["description"],

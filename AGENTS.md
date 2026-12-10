@@ -16,7 +16,7 @@ in `packages/landing`.
 | `packages/pipeline`  | `universal_brain_flow` — scientific SDK + `ubflow` CLI; thin orchestration over `universal_brain_engine` engine functions.                  |
 | `packages/adapters`  | `universal_brain_{lsl,openbci,brainflow}` — live EEG acquisition adapters (ring-buffer `Source` interface).                                 |
 | `packages/landing`   | `@ubx/landing` — Next.js 16 static-export site (downloads + docs). See its `AGENTS.md`.                                                     |
-| `docs/`              | Product/architecture spec (00–12). Not rendered — the landing `/docs` routes read `packages/landing/md/docs/`.                              |
+| `docs/`              | Product/architecture spec (00–13). Not rendered — the landing `/docs` routes read `packages/landing/md/docs/`.                              |
 | `assets/`            | Branding SVG sources + rasterise/sync scripts.                                                                                              |
 | `scripts/`           | `setup.sh` (bootstrap), `check.sh` (all local gates), `install.sh` (release download, curl-friendly), `install-local.sh` (build + install). |
 | `.github/workflows/` | `ci-release.yaml` (desktop checks + bundles + releases, Python wheels) and `ci-landing.yaml` (Pages).                                       |

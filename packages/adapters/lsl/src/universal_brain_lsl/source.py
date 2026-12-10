@@ -50,6 +50,7 @@ class LslSource:
         self._running = False
         self._thread: threading.Thread | None = None
         self._info: pylsl.StreamInfo | None = None
+        self._dropped = 0
 
     # -- metadata (valid after start()) -------------------------------------
 
@@ -66,6 +67,17 @@ class LslSource:
         if not self._info:
             return []
         return [ch.label or f"ch{i}" for i, ch in enumerate(self._info.channels)]
+
+    @property
+    def channel_units(self) -> list[str | None]:
+        if not self._info:
+            return []
+        return [ch.unit or None for ch in self._info.channels]
+
+    @property
+    def dropped_samples(self) -> int:
+        """Total samples discarded by ring-buffer overflow since start()."""
+        return self._dropped
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -154,6 +166,7 @@ class LslSource:
             self._size += arr.shape[1]
             while self._size > (self._max_samples or 0) and self._chunks:
                 excess = self._size - (self._max_samples or 0)
+                self._dropped += excess
                 first = self._chunks[0]
                 if first.shape[1] <= excess:
                     self._size -= first.shape[1]

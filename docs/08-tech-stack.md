@@ -3,17 +3,25 @@
 ## Allowed
 
 - **Node 26 + pnpm 12 + Turborepo** — workspace with `packages/*`
-  (`@ubx/desktop`, `universal-brain-engine`).
+  (`@ubx/desktop`, `@ubx/landing`).
 - **Vite 8 + React 19 + TypeScript** — frontend, strict `tsc -b` build.
 - **Tailwind CSS v4 + daisyUI 5** — custom `studio` theme; lucide-react
   icons; zustand stores; react-router-dom v7.
-- **Vitest + Testing Library + Playwright** — unit/component tests and
-  e2e for the desktop frontend.
+- **Vitest + Testing Library + Playwright** — unit/component tests, e2e
+  (mocked-IPC specs + numbered workspace screenshots) and the
+  `app-screenshot` Xvfb job for desktop; Vitest + 80% coverage gate for
+  landing.
+- **Next.js 16 static export** — landing site only (`output: "export"`,
+  no server routes beyond the `force-static` search index).
 - **Tauri 2** — Rust core (`tauri`, `tauri-plugin-dialog`, `sysinfo`,
   `directories`, `serde`, `uuid`).
-- **Python ≥3.12 + uv** — engine env managed by `uv` (`uv.lock`,
-  dependency-groups); hatchling build backend.
-- **pytest + ruff** — engine gates.
+- **Python ≥3.12 + uv** — one `uv` project per package
+  (`packages/{engine,pipeline,adapters/*}`): engine is hatchling,
+  pipeline is `universal_brain_flow`, adapters are
+  `universal_brain_{lsl,openbci,brainflow}`.
+- **pytest + ruff** — gates for engine, pipeline and adapters; adapters
+  also enforce `--cov-fail-under=80` in `check.sh` and CI.
+- **Click** — `ubflow` CLI framework in `packages/pipeline`.
 
 ## Forbidden
 

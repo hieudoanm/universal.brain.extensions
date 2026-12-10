@@ -180,6 +180,7 @@ METHODS: dict[str, Handler] = {
         include_codes=(set(p["include_codes"]) if p.get("include_codes") else None),
         groups=p.get("groups"),
         cv_folds=p.get("cv_folds", 0),
+        embargo_windows=p.get("embargo_windows", 0),
         cancel_cb=_check_cancel,
     ),
     "experiments.list": lambda p: experiments_api.list_experiments(p["project_root"]),

@@ -16,8 +16,10 @@ universal_brain_engine.* modules → MNE / UB / sklearn …
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `packages/desktop/src`       | UI, Zustand stores, typed `invoke` wrappers only                                                                                           |
 | `packages/desktop/src-tauri` | worker lifecycle, project index, system stats, dialogs, IPC                                                                                |
-| `packages/engine`            | all scientific work: MNE I/O, UB processor/encoder, sklearn, reports                                                                       |
+| `packages/engine`            | all scientific work: MNE/NIfTI/CIFTI I/O, UB processor/encoder, sklearn, neuralbench, reports                                              |
+| `packages/pipeline`          | headless orchestration: `Dataset`/`Pipeline` SDK + `ubflow` CLI calling engine functions in-process                                        |
 | `packages/adapters`          | live EEG acquisition (LSL/OpenBCI/BrainFlow) → `(channels, samples)` ring buffers; separate `uv` projects, not part of the worker protocol |
+| `packages/landing`           | static site: downloads, `/docs` (renders `md/docs/`), `/blog` (renders `md/blog/`)                                                         |
 
 Rust never does neuroscience; Python never touches the UI.
 

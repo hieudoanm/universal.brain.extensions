@@ -184,6 +184,7 @@ def _run_stage(
             label_source=params.get("label_source", "index"),
             groups=params.get("groups"),
             cv_folds=params.get("cv_folds", 0),
+            embargo_windows=params.get("embargo_windows", 0),
         )
 
     raise ValueError(

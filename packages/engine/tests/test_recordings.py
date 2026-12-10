@@ -27,6 +27,28 @@ def test_inspect(sample_fif):
     assert meta["channel_names"] == ["EEG001", "EEG002"]
 
 
+def test_inspect_units_and_annotations(sample_fif):
+    meta = recordings.inspect(str(sample_fif))
+    assert meta["channel_units"]
+    assert meta["n_annotations"] == 0
+    assert meta["annotations"] == []
+
+
+def test_inspect_reports_annotations(tmp_path):
+    sf = 100.0
+    info = mne.create_info(["EEG001"], sf, "eeg")
+    raw = mne.io.RawArray(np.zeros((1, 200)), info)
+    raw.set_annotations(
+        mne.Annotations(onset=[0.5], duration=[0.1], description=["cue"])
+    )
+    p = tmp_path / "annotated.fif"
+    raw.save(p, overwrite=True)
+    meta = recordings.inspect(str(p))
+    assert meta["n_annotations"] == 1
+    assert meta["annotations"][0]["description"] == "cue"
+    assert meta["annotations"][0]["onset"] == pytest.approx(0.5)
+
+
 def test_preview_writes_npy(sample_fif):
     meta = recordings.preview(str(sample_fif), max_samples=500)
     arr = np.load(meta["npy_path"])

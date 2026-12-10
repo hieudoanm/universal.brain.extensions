@@ -16,6 +16,41 @@
 - **FR-6** The status bar must show live system stats (CPU, memory, GPU,
   disk, uptime) collected by the Rust core.
 
+## Pipeline (`packages/pipeline`)
+
+- **FR-7** The SDK must expose `Dataset` (inspect/validate/SHA-256) and
+  `Pipeline` (ordered named stages) that run headless without the desktop
+  app.
+- **FR-8** Every run must write a self-describing `experiment.json`
+  record (dataset checksum, stage params/outputs, software versions) on
+  success and failure; records must be reloadable (`load_record`) and
+  diffable (`compare`).
+- **FR-9** Custom stages must be registrable (`register_stage`) without
+  forking the package.
+- **FR-10** The `ubflow` CLI must cover dataset inspect/validate/fetch,
+  preprocess, analysis (pca/umap/tsne/cluster), experiment
+  run/list/show/compare, export and YAML-driven pipeline runs.
+
+## Adapters (`packages/adapters`)
+
+- **FR-11** Each adapter must expose the same `Source` interface:
+  `start()`/`stop()` (context-manager), `read(n, timeout)` → newest
+  `(channels, samples)` float32 window or `None`, and `sfreq` /
+  `n_channels` / `channel_names`.
+- **FR-12** Adapters must buffer ~30 s of data and drop oldest samples on
+  overflow; vendor SDKs must be fakeable so tests need no hardware.
+- **FR-13** `universal-brain-adapter-openbci` must map board names to
+  BrainFlow ids and ship the `ubci-list` CLI.
+
+## Landing (`packages/landing`)
+
+- **FR-14** The site must statically export (`output: "export"`) under
+  `basePath /universal.brain.extensions` — no server features.
+- **FR-15** `/docs` must render `md/docs/` with sidebar grouping, TOC,
+  prev/next and search; `/blog` must render `md/blog/` posts.
+- **FR-16** `/downloads` must link the current release assets
+  (`ubx-<os>-<arch>.*`) and document building from source.
+
 ## Non-functional
 
 - **NFR-1** The Python worker must never block the UI thread; all
@@ -25,4 +60,7 @@
 - **NFR-3** File access commands must be restricted — e.g. binary reads
   are limited to `.npy` files.
 - **NFR-4** All commits must pass `scripts/check.sh` (fmt, clippy,
-  ruff, pytest, frontend build).
+  ruff, pytest, frontend build) — including ≥80% coverage gates on the
+  engine, pipeline and adapters.
+- **NFR-5** Engine/pipeline/adapters are `uv` projects; JS is pnpm +
+  Turborepo; no conda, no Electron.

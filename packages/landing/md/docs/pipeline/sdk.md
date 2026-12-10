@@ -42,7 +42,7 @@ and **always** writes `out_dir/experiment.json` — on success _and_ on failure
 | `umap`       | `analytics.umap`      | `components` (2), `n_neighbors` (15), `min_dist` (0.1), `seed`                                                                                       |
 | `tsne`       | `analytics.tsne`      | `components` (2), `perplexity` (30.0), `seed`                                                                                                        |
 | `cluster`    | `analytics.cluster`   | `n_clusters` (4), `seed`                                                                                                                             |
-| `experiment` | `experiments.run`     | `model`, `split`, `test_size`, `seed`, `label_source`, `groups`, `cv_folds`, `embedding` (override path)                                             |
+| `experiment` | `experiments.run`     | `model`, `split`, `test_size`, `seed`, `label_source`, `groups`, `cv_folds`, `embargo_windows`, `embedding` (override path)                          |
 
 `embed` writes `.npy` embedding artefacts; its pooled output path is carried
 forward in the run context as `pooled_path`, so `pca`/`umap`/`tsne`/`cluster`/

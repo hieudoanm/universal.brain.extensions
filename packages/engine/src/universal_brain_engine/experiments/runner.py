@@ -145,14 +145,20 @@ def _split(
     y: np.ndarray,
     is_clf: bool,
     groups: np.ndarray | None,
+    embargo: int = 0,
 ) -> tuple[np.ndarray, np.ndarray, list[str]]:
     warnings_: list[str] = []
     rng = np.random.default_rng(seed)
 
     if strategy == "block":
         cut = int(n * (1 - test_size))
-        train = np.arange(cut)
+        train_end = max(0, cut - embargo)
+        train = np.arange(train_end)
         test = np.arange(cut, n)
+        if embargo:
+            warnings_.append(
+                f"embargo: {embargo} window(s) dropped between train and test"
+            )
         warnings_.append("temporal split: test windows are strictly later than train")
     elif strategy == "group":
         if groups is None or len(set(groups)) < 2:
@@ -193,6 +199,7 @@ def run_experiment(
     include_codes: set[str] | None = None,
     groups: list[str] | None = None,
     cv_folds: int = 0,
+    embargo_windows: int = 0,
     cancel_cb: Any = None,
 ) -> dict[str, Any]:
     if cancel_cb:
@@ -239,7 +246,7 @@ def run_experiment(
         grp = np.array(["recording"] * len(y_raw))
 
     train, test, split_warnings = _split(
-        len(y_num), split, test_size, seed, y_num, is_clf, grp
+        len(y_num), split, test_size, seed, y_num, is_clf, grp, embargo_windows
     )
 
     model_obj = _make_model(model, seed)
@@ -252,21 +259,56 @@ def run_experiment(
     if cancel_cb:
         cancel_cb()
     if cv_folds and cv_folds > 1:
-        from sklearn.model_selection import cross_val_score
+        from sklearn.model_selection import (
+            GroupKFold,
+            KFold,
+            StratifiedGroupKFold,
+            StratifiedKFold,
+            cross_val_score,
+        )
 
+        n_groups = len(set(grp.tolist()))
+        if n_groups > 1 and n_groups >= cv_folds:
+            cv = (
+                StratifiedGroupKFold(n_splits=cv_folds)
+                if is_clf
+                else GroupKFold(n_splits=cv_folds)
+            )
+            cv_groups = grp
+            cv_kind = "group"
+        else:
+            if n_groups > 1:
+                split_warnings.append(
+                    f"CV fell back to non-grouped folds: {n_groups} groups < {cv_folds} folds"
+                )
+            cv = (
+                StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=seed)
+                if is_clf
+                else KFold(n_splits=cv_folds, shuffle=True, random_state=seed)
+            )
+            cv_groups = None
+            cv_kind = "kfold"
         cv_model = _make_model(model, seed)
         if cancel_cb:
             cancel_cb()
         scores = cross_val_score(
-            cv_model, X, y_num, cv=cv_folds, scoring="accuracy" if is_clf else "r2"
+            cv_model,
+            X,
+            y_num,
+            cv=cv,
+            groups=cv_groups,
+            scoring="accuracy" if is_clf else "r2",
         )
         cv_result = {
             "folds": cv_folds,
+            "kind": cv_kind,
             "scores": scores.tolist(),
             "mean": float(scores.mean()),
         }
 
     warnings_ = list(split_warnings)
+    if embargo_windows and split != "block":
+        warnings_.append("embargo_windows only applies to split='block'")
     if dropped:
         warnings_.append(f"{dropped} windows dropped (no label)")
     if split == "random" and len(set(grp)) <= 1:
@@ -290,6 +332,7 @@ def run_experiment(
         "split": split,
         "test_size": test_size,
         "seed": seed,
+        "embargo_windows": int(embargo_windows),
         "train_size": len(train),
         "test_size_actual": len(test),
         "metrics": metrics,
