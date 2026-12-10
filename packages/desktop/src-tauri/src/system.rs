@@ -24,18 +24,31 @@ pub struct SystemStats {
 /// Sample real OS metrics. GPU telemetry is not exposed by sysinfo on macOS;
 /// fields stay null rather than fabricated.
 pub fn collect() -> SystemStats {
-    let mut sys = System::new();
+    let Ok(mut sys) = System::new() else {
+        return SystemStats {
+            cpu_percent: 0.0,
+            memory_used_bytes: 0,
+            memory_total_bytes: 0,
+            gpu: vec![],
+            disk_used_bytes: 0,
+            disk_total_bytes: 0,
+            uptime_seconds: System::uptime().unwrap_or(0),
+        };
+    };
     sys.refresh_cpu_all();
     sys.refresh_memory();
 
-    let disks = sysinfo::Disks::new_with_refreshed_list();
-    let (disk_used, disk_total) = disks
-        .iter()
-        .find(|d| d.mount_point() == std::path::Path::new("/"))
-        .or_else(|| disks.iter().next())
-        .map(|d| {
-            let total = d.total_space();
-            (total.saturating_sub(d.available_space()), total)
+    let (disk_used, disk_total) = sysinfo::Disks::new_with_refreshed_list()
+        .map(|disks| {
+            disks
+                .iter()
+                .find(|d| d.mount_point() == std::path::Path::new("/"))
+                .or_else(|| disks.iter().next())
+                .map(|d| {
+                    let total = d.total_space();
+                    (total.saturating_sub(d.available_space()), total)
+                })
+                .unwrap_or((0, 0))
         })
         .unwrap_or((0, 0));
 
@@ -48,7 +61,7 @@ pub fn collect() -> SystemStats {
         gpu: vec![],
         disk_used_bytes: disk_used,
         disk_total_bytes: disk_total,
-        uptime_seconds: System::uptime(),
+        uptime_seconds: System::uptime().unwrap_or(0),
     }
 }
 
