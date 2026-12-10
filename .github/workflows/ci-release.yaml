@@ -298,9 +298,8 @@ jobs:
             -q \
             --cov=universal_brain_engine \
             --cov-report=term-missing \
-            --cov-report=xml:coverage.xml \
+            --cov-report=xml:packages/engine/coverage.xml \
             --cov-fail-under=80
-        working-directory: packages/engine
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7.0.2

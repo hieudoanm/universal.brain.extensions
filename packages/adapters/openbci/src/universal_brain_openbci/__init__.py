@@ -3,4 +3,4 @@
 from .source import BOARDS, OpenBCISource
 
 __all__ = ["BOARDS", "OpenBCISource"]
-__version__ = "0.1.0"
+__version__ = "0.0.1"

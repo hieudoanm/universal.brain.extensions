@@ -15,7 +15,9 @@
   no server routes beyond the `force-static` search index).
 - **Tauri 2** — Rust core (`tauri`, `tauri-plugin-dialog`, `sysinfo`,
   `directories`, `serde`, `uuid`).
-- **Python ≥3.12 + uv** — one `uv` project per package
+- **Python 3.15.2 + uv** — pinned by `.python-version` (repo root and
+  each package) and `requires-python = "==3.15.2"`; one `uv` project per
+  package
   (`packages/{engine,pipeline,adapters/*}`): engine is hatchling,
   pipeline is `universal_brain_flow`, adapters are
   `universal_brain_{lsl,openbci,brainflow}`.
