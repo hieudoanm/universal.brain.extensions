@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#6B7280"/>
+    </marker>
+    <style>
+      .box { fill:#FFFFFF; stroke:#D1D5DB; stroke-width:1.5; rx:10; }
+      .box-blue { fill:#EFF6FF; stroke:#0082FB; stroke-width:1.5; rx:10; }
+      .title { font:700 20px Helvetica,Arial,sans-serif; fill:#111827; }
+      .label { font:13px Helvetica,Arial,sans-serif; fill:#374151; }
+      .mono { font:12px ui-monospace,Menlo,Consolas,monospace; fill:#6B7280; }
+      .group { font:700 13px Helvetica,Arial,sans-serif; fill:#0082FB; letter-spacing:1.5; }
+      .edge { stroke:#6B7280; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="800" fill="#F9FAFB"/>
+  <text x="60" y="50" class="title">01 · packages/engine — universal_brain_engine</text>
+  <text x="60" y="74" class="mono">Python scientific backend · stdio JSONL worker (no HTTP, no ports) · consumed by desktop shell + pipeline SDK</text>
+
+  <!-- Entry -->
+  <rect x="60" y="100" width="1080" height="76" class="box-blue"/>
+  <text x="80" y="128" class="group">ENTRY — worker.py METHODS TABLE</text>
+  <text x="80" y="152" class="mono">request  {"id","method","params"}  →  one thread per request  →  response {"id","result"|"error"}  +  {"event":...} progress</text>
+
+  <!-- Subpackages 2x2 -->
+  <g>
+    <rect x="60" y="210" width="530" height="180" class="box"/>
+    <text x="78" y="236" class="label">datasets/ — recording I/O boundary</text>
+    <text x="78" y="260" class="mono">recordings.py: MNE (.fif/.edf/.bdf/.vhdr), NIfTI, CIFTI</text>
+    <text x="78" y="280" class="mono">inspect · validate · preview · preprocess · fetch</text>
+    <text x="78" y="304" class="mono">_is_supported() is the ONLY format gate — new formats go here</text>
+    <text x="78" y="330" class="mono">datasets.* worker methods → JSON reports (no bulk arrays)</text>
+    <text x="78" y="358" class="mono">inspect() → channels, sfreq, types, bads, units, annotations</text>
+
+    <rect x="610" y="210" width="530" height="180" class="box"/>
+    <text x="628" y="236" class="label">models/ — Universal Brain checkpoints</text>
+    <text x="628" y="260" class="mono">catalogue.py — device × size matrix (eeg/meg/ieeg/fnirs/fmri)</text>
+    <text x="628" y="280" class="mono">manager.py — HuggingFace download/cache</text>
+    <text x="628" y="304" class="mono">inference.py — UB encoder → embeddings/*.npy</text>
+    <text x="628" y="330" class="mono">writes *_mean.npy (pooled) + *_tokens.npy (token-level)</text>
+    <text x="628" y="358" class="mono">models.* worker methods</text>
+
+    <rect x="60" y="410" width="530" height="180" class="box"/>
+    <text x="78" y="436" class="label">analytics/ + brain/ — downstream science</text>
+    <text x="78" y="460" class="mono">embeddings: pca · umap · tsne · cluster (sklearn/umap)</text>
+    <text x="78" y="480" class="mono">features: bandpower over sliding windows → .npy</text>
+    <text x="78" y="504" class="mono">brain: sensors + surfaces — 3D source data for viewer</text>
+    <text x="78" y="530" class="mono">analytics.* · brain.* worker methods</text>
+    <text x="78" y="558" class="mono">all consume .npy artefacts, never raw recordings in JSON</text>
+
+    <rect x="610" y="410" width="530" height="180" class="box"/>
+    <text x="628" y="436" class="label">experiments/ + benchmarks/ + reports/</text>
+    <text x="628" y="460" class="mono">experiments.runner — leakage-safe CV: block/group/random</text>
+    <text x="628" y="480" class="mono">StratifiedGroupKFold/GroupKFold · embargo_windows gap</text>
+    <text x="628" y="504" class="mono">sklearn probes · metrics · exp_*.json records</text>
+    <text x="628" y="530" class="mono">benchmarks.* · reports.* worker methods</text>
+    <text x="628" y="558" class="mono">reports: md/html/pdf/json exports</text>
+  </g>
+
+  <!-- External stack -->
+  <rect x="60" y="620" width="1080" height="80" class="box"/>
+  <text x="80" y="646" class="group">EXTERNAL SCIENTIFIC STACK</text>
+  <text x="80" y="670" class="mono">universal-brain (Meta UB, weights CC BY-NC 4.0) · MNE · torch · nibabel/nilearn · scikit-learn · umap-learn · neuralbench · fpdf2</text>
+  <text x="80" y="690" class="mono">HF checkpoints: facebook/universal-brain-{xtiny,tiny,small,base} × {eeg,meg,ieeg,fnirs,fmri}</text>
+
+  <!-- Outputs -->
+  <rect x="60" y="712" width="1080" height="76" class="box-blue"/>
+  <text x="80" y="738" class="group">OUTPUTS</text>
+  <text x="80" y="760" class="mono">embeddings/*.npy · previews/*.npy · experiments/exp_*.json · reports/* · benchmarks</text>
+  <text x="80" y="780" class="mono">jobs.cancel via contextvars token · progress via emit(job_id, type, data) events</text>
+</svg>

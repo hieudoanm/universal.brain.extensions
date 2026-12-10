@@ -1,0 +1,26 @@
+[project]
+name = "universal-brain-adapter-lsl"
+version = "0.0.1"
+description = "Lab Streaming Layer acquisition adapter — resolves EEG streams into a ring buffer"
+requires-python = "==3.15.2"
+dependencies = [
+    "numpy==2.5.5",
+    "pylsl==1.20.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/universal_brain_lsl"]
+
+[tool.ruff]
+src = ["src"]
