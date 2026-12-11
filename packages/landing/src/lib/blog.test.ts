@@ -80,6 +80,7 @@ describe('comparePosts', () => {
     related: [],
     readingTime: 1,
     html: '',
+    toc: [],
   };
 
   it('orders by explicit order, then date, then title', () => {
