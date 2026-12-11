@@ -21,6 +21,16 @@ describe('blog post page', () => {
     expect(params).toContainEqual({ slug: 'eeg-sleep-staging-study' });
   });
 
+  it('renders notebook, dataset and toc resources on a study post', async () => {
+    await renderPost('eeg-first-embedding-study');
+    expect(screen.getByText(/Notebook on GitHub/)).toBeTruthy();
+    expect(screen.getByText(/Download .ipynb/)).toBeTruthy();
+    expect(screen.getByText(/Dataset:/)).toBeTruthy();
+    expect(screen.getAllByText('On this page').length).toBeGreaterThan(0);
+    expect(screen.getByText('Previous')).toBeTruthy();
+    expect(screen.getByText('Next')).toBeTruthy();
+  });
+
   it('renders a post with title, tags and content', async () => {
     await renderPost('eeg-sleep-staging-study');
     expect(

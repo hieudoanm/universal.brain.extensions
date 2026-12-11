@@ -52,6 +52,19 @@ describe('getPosts', () => {
     expect(study.readingTime).toBeGreaterThan(0);
   });
 
+  it('parses provenance, dataset and toc fields', () => {
+    const study = posts.find((p) => p.slug === 'eeg-first-embedding-study');
+    expect(study?.dataProvenance).toBe('real');
+    expect(study?.acquisition).toBe('file-based');
+    expect(study?.modelExecution).toBe('actual');
+    expect(study?.scientificStatus).toBe('demonstration');
+    expect(study?.dataset?.licence).toBe('ODC-By 1.0');
+    expect(study?.toc.length).toBeGreaterThan(0);
+    const announcement = posts[0];
+    expect(announcement.dataProvenance).toBe('none');
+    expect(announcement.dataset?.name).toBeTruthy();
+  });
+
   it('renders markdown to html with heading ids', () => {
     const post = posts[1];
     expect(post.html).toContain('<h2 id=');
