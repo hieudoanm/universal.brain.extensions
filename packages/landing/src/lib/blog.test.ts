@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getPost, getPosts } from './blog';
+import { comparePosts, getPost, getPosts } from './blog';
 
 describe('getPosts', () => {
   const posts = getPosts();
@@ -69,6 +69,42 @@ describe('getPosts', () => {
     const post = posts[1];
     expect(post.html).toContain('<h2 id=');
     expect(post.html).toContain('run_inference(');
+  });
+});
+
+describe('comparePosts', () => {
+  const base = {
+    slug: 'x',
+    title: 'X',
+    tags: [],
+    related: [],
+    readingTime: 1,
+    html: '',
+  };
+
+  it('orders by explicit order, then date, then title', () => {
+    expect(
+      comparePosts({ ...base, order: 1 }, { ...base, order: 2 })
+    ).toBeLessThan(0);
+    expect(
+      comparePosts({ ...base, order: 2 }, { ...base, order: 1 })
+    ).toBeGreaterThan(0);
+    expect(
+      comparePosts({ ...base, order: 1 }, { ...base, date: '2020-01-01' })
+    ).toBeLessThan(0);
+    expect(
+      comparePosts({ ...base, date: '2020-01-01' }, { ...base, order: 1 })
+    ).toBeGreaterThan(0);
+    expect(
+      comparePosts(
+        { ...base, date: '2020-01-01' },
+        { ...base, date: '2021-01-01' }
+      )
+    ).toBeGreaterThan(0);
+    expect(
+      comparePosts({ ...base, title: 'A' }, { ...base, title: 'B' })
+    ).toBeLessThan(0);
+    expect(comparePosts(base, base)).toBe(0);
   });
 });
 

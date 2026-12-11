@@ -49,6 +49,16 @@ describe('docs page', () => {
     expect(screen.getByText('Next')).toBeTruthy();
   });
 
+  it('links a doc whose next page is the index back to /docs/', async () => {
+    const { getDocPages } = await import('@/lib/docs');
+    const pages = getDocPages();
+    const i = pages.findIndex((p) => p.slug === '');
+    const prev = i > 0 ? pages[i - 1] : pages.at(-1)!;
+    await renderDoc(prev.slug ? prev.slug.split('/') : []);
+    const next = screen.getByText('Next').closest('a');
+    expect(next?.getAttribute('href')).toBe('/docs');
+  });
+
   it('calls notFound for an unknown slug', async () => {
     await expect(renderDoc(['does-not-exist'])).rejects.toThrow(
       'NEXT_NOT_FOUND'

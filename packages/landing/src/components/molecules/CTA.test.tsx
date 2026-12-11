@@ -28,6 +28,19 @@ describe('CTA', () => {
     expect(source.getAttribute('target')).toBe('_blank');
   });
 
+  it('renders in-page anchor links as plain anchors', () => {
+    render(
+      <CTA
+        title="Anchor"
+        description="desc"
+        primary={{ label: 'Jump', href: '#features' }}
+      />
+    );
+    const link = screen.getByRole('link', { name: 'Jump' });
+    expect(link.getAttribute('href')).toBe('#features');
+    expect(link.tagName).toBe('A');
+  });
+
   it('renders without a secondary action', () => {
     render(
       <CTA

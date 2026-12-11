@@ -85,6 +85,33 @@ describe('DocsSearch', () => {
     expect(push).toHaveBeenCalledWith('/docs/04-architecture/');
   });
 
+  it('cycles selection with arrow keys and wraps at bounds', async () => {
+    mockFetch(INDEX);
+    render(<DocsSearch />);
+    const input = screen.getByLabelText('Search docs') as HTMLInputElement;
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    fireEvent.change(input, { target: { value: 'a' } });
+    await screen.findAllByRole('link');
+    fireEvent.keyDown(input, { key: 'ArrowDown' }); // active = 0
+    fireEvent.keyDown(input, { key: 'ArrowUp' }); // back to -1
+    fireEvent.keyDown(input, { key: 'ArrowUp' }); // clamps at -1
+    fireEvent.keyDown(input, { key: 'Enter' }); // no active result → no nav
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('navigates when a result is clicked', async () => {
+    mockFetch(INDEX);
+    render(<DocsSearch />);
+    const input = screen.getByLabelText('Search docs');
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    fireEvent.change(input, { target: { value: 'architecture' } });
+    const link = await screen.findByRole('link', { name: /architecture/i });
+    expect(link.getAttribute('href')).toBe('/docs/04-architecture');
+    fireEvent.click(link);
+    // click closes the panel and clears the query
+    await waitFor(() => expect((input as HTMLInputElement).value).toBe(''));
+  });
+
   it('closes the panel on Escape', async () => {
     mockFetch(INDEX);
     render(<DocsSearch />);

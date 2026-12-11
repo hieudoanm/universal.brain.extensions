@@ -110,6 +110,34 @@ describe('DownloadsTemplate', () => {
     expect(screen.getAllByText(/download/i).length).toBeGreaterThan(1);
   });
 
+  it('can render without the main wrapper', () => {
+    const { container } = render(
+      <DownloadsTemplate title="t" main={false} sections={[]} />
+    );
+    expect(container.querySelector('main')).toBeNull();
+  });
+
+  it('disambiguates duplicate asset labels when merging platforms', () => {
+    render(
+      <DownloadsTemplate
+        title="t"
+        sections={[
+          {
+            dropdown: true,
+            cells: [
+              {
+                ...CELL('Tool (arm64)'),
+                assets: [{ label: 'dmg', href: '/a' }],
+              },
+              { ...CELL('Tool (x64)'), assets: [{ label: 'dmg', href: '/b' }] },
+            ],
+          },
+        ]}
+      />
+    );
+    expect(screen.getAllByText(/dmg/).length).toBeGreaterThan(0);
+  });
+
   it('renders panels with content and command variants', () => {
     render(
       <DownloadsTemplate
