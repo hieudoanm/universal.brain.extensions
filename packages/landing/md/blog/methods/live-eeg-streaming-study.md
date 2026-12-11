@@ -7,6 +7,13 @@ description:
 date: '2026-12-10'
 tags: [eeg, streaming, bci, lsl]
 order: 7
+data_provenance: simulated
+acquisition: simulated
+model_execution: actual
+scientific_status: demonstration
+dataset_name: 'Synthetic — generated inside the notebook'
+dataset_source: 'n/a'
+dataset_licence: 'n/a'
 author: 'Hieu Doan'
 category: 'methods'
 notebook: 'methods/live-eeg-streaming-study.ipynb'
@@ -184,6 +191,8 @@ The point of this walkthrough is not the classification accuracy — the signal 
 One implementation note worth surfacing: the UB processor's 0.1 Hz highpass is a ~33 s FIR filter, far longer than a streaming window. `infer_chunk` now configures the neuralset extractors with `on_filter_too_long="drop"` so short in-memory windows skip only the too-long filter instead of crashing — file-based inference is unaffected because its segments are long enough that the setting never triggers.
 
 On real hardware the same path runs through `stream.connect` / `stream.infer` against LSL or BrainFlow sources; the only difference is who fills the buffer. The LSL coordinator additionally aligns marker streams onto the signal clock and assigns stable event IDs — the contract this notebook simulates directly.
+
+> **Preprocessing caveat (audit M4).** The UB EEG extractor applies a 0.1–75 Hz FIR bandpass plus 50/60 Hz notch. The 0.1 Hz highpass FIR needs ~33 s of contiguous signal — **every windowed inference here (<33 s) runs with the highpass dropped** (`on_filter_too_long="drop"`), and windows under ~7 s additionally distort the notch FIR. Windowed embeddings therefore differ from file-mode inference, which sees ≥33 s segments. Treat windowed results as the streaming code path, not identical to file inference.
 
 ## Limitations
 

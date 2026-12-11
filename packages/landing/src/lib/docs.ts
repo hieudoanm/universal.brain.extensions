@@ -202,7 +202,7 @@ const toPlainText = (html: string): string => {
 };
 
 /** Pull h2+ headings (with their ids) out of rendered HTML for the TOC. */
-const extractToc = (html: string): DocHeading[] => {
+export const extractToc = (html: string): DocHeading[] => {
   const toc: DocHeading[] = [];
   for (const m of html.matchAll(/<h([1-6]) id="([^"]*)">([\s\S]*?)<\/h\1>/g)) {
     const level = Number(m[1]);

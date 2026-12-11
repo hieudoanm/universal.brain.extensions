@@ -8,6 +8,12 @@ description:
 date: '2026-02-09'
 tags: [release, pipeline, studio]
 order: 1
+data_provenance: none
+model_execution: none
+scientific_status: demonstration
+dataset_name: 'Synthetic — generated inside the notebook'
+dataset_source: 'n/a'
+dataset_licence: 'n/a'
 author: 'Hieu Doan'
 category: 'platform'
 featured: 'true'

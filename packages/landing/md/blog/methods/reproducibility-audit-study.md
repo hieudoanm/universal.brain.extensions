@@ -9,6 +9,13 @@ author: 'Hieu Doan'
 category: 'methods'
 tags: [reproducibility, experiments, provenance, open-science]
 order: 14
+data_provenance: real
+acquisition: file-based
+model_execution: actual
+scientific_status: methodological
+dataset_name: 'UBX engine experiment records (exp_*.json)'
+dataset_source: 'local engine output'
+dataset_licence: 'n/a'
 notebook: 'methods/reproducibility-audit.ipynb'
 relatedArticles:
   [

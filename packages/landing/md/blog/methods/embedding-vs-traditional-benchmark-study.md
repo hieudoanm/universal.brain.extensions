@@ -9,6 +9,13 @@ author: 'Hieu Doan'
 category: 'methods'
 tags: [benchmark, embeddings, eeg, decoding, reproducibility]
 order: 17
+data_provenance: real
+acquisition: file-based
+model_execution: actual
+scientific_status: exploratory
+dataset_name: 'EEG Motor Movement/Imagery Dataset (EEGMMIDB)'
+dataset_source: 'https://physionet.org/content/eegmmidb/'
+dataset_licence: 'ODC-By 1.0'
 notebook: 'methods/embedding-vs-traditional-benchmark.ipynb'
 relatedArticles:
   [
@@ -46,26 +53,28 @@ Foundation-model embeddings are sold as general-purpose neural features. The hon
 | **ub_xtiny**   | 128 | 0.500     | 0.500     | 0.304      | 0.533     | ~540 ms        |
 | **ub_tiny**    | 192 | 0.533     | 0.533     | 0.522      | **0.589** | ~582 ms        |
 
-Every method sits at chance under subject-independent evaluation; `ub_tiny` nominally leads LOSO (0.589) but with 6 subjects the gap is noise. Bandpower's random-split collapse (0.261) illustrates small-sample instability, not a ranking.
+Every method sits at chance under subject-independent evaluation; all LOSO confidence intervals overlap, so **no representation differs meaningfully from any other** — and `ub_xtiny` is nominally last after the correction. Bandpower's random-split collapse (0.261) illustrates small-sample instability, not a ranking.
 
 ## Discussion
 
-1. **No measurable benefit on this task.** Subject-independent balanced accuracy spans 0.500–0.533 across all four representations — the task/protocol, not the representation, is the bottleneck.
+1. **No measurable benefit on this task — confirmed after fixing our own bug.** An earlier draft fit the LOSO scaler on test folds, inflating `ub_xtiny`; corrected, it is nominally worst. All CIs overlap; the bottleneck is the task/protocol, not the representation.
 2. **Cost is the only clear axis.** ~500× latency gap (FFT vs transformer) with no accuracy payoff _here_.
 3. **Where embeddings plausibly win**: distributed-state tasks (sleep staging, seizure detection scored 1.000 in the modality studies), multi-modal inputs no single feature covers, and transfer without per-task feature design.
 4. **Baselines are floors**: CSP+LDA — the canonical motor-imagery pipeline — was deliberately not implemented; a stronger classical baseline would likely beat everything here.
-5. **The negative result is the contribution**: same data, same splits, same classifier, cost reported — the comparison the field needs more of.
+5. **The negative result is the contribution**: same data, same splits, same classifier, preprocessing leakage audited (including our own bug, fixed and disclosed), cost reported — the comparison the field needs more of.
+
+> **Preprocessing caveat (audit M4).** The UB EEG extractor applies a 0.1–75 Hz FIR bandpass plus 50/60 Hz notch. The 0.1 Hz highpass FIR needs ~33 s of contiguous signal — **every windowed inference here (<33 s) runs with the highpass dropped** (`on_filter_too_long="drop"`), and windows under ~7 s additionally distort the notch FIR. Windowed embeddings therefore differ from file-mode inference, which sees ≥33 s segments. Treat windowed results as the streaming code path, not identical to file inference.
 
 ## Limitations
 
 - **Six subjects, one task family** — internally valid, externally narrow.
-- **Simple baselines** — not state-of-the-art classical pipelines.
+- **Simple baselines** — not state-of-the-art classical pipelines; an earlier LOSO implementation had a scaler leakage bug, corrected and disclosed.
 - **8 s windows around ~4 s trials** penalise all methods equally.
 - **CPU latency only**; frozen representations only (no fine-tuning supported).
 
 ## Conclusion
 
-On this benchmark frozen UB embeddings do not beat classical features — all near chance — while costing ~500× more per window. Foundation-model embeddings earn their keep on distributed-state and multi-modal tasks; for narrow spectral paradigms, classical features remain the rational baseline. When they help, and when they don't: now there's evidence.
+On this benchmark frozen UB embeddings do not beat classical features — all near chance with overlapping uncertainty, `xtiny` nominally last after a preprocessing-leak fix — while costing ~500× more per window. Foundation-model embeddings earn their keep on distributed-state and multi-modal tasks; for narrow spectral paradigms, classical features remain the rational baseline. When they help, and when they don't: now there's evidence.
 
 ## Code and data availability
 

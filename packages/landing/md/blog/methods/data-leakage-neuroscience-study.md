@@ -9,6 +9,13 @@ author: 'Hieu Doan'
 category: 'methods'
 tags: [validation, leakage, reproducibility, evaluation]
 order: 11
+data_provenance: synthetic
+acquisition: simulated
+model_execution: actual
+scientific_status: methodological
+dataset_name: 'Synthetic — generated inside the notebook'
+dataset_source: 'n/a'
+dataset_licence: 'n/a'
 notebook: 'methods/data-leakage-neuroscience.ipynb'
 relatedArticles:
   [

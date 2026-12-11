@@ -6,7 +6,7 @@ describe('getPosts', () => {
   const posts = getPosts();
 
   it('loads the study and extensions posts in order', () => {
-    expect(posts).toHaveLength(17);
+    expect(posts).toHaveLength(20);
     expect(posts.map((p) => p.slug)).toEqual([
       'universal-brain-extensions',
       'eeg-sleep-staging-study',
@@ -25,6 +25,9 @@ describe('getPosts', () => {
       'temporal-representations-study',
       'eeg-decoding-bci-study',
       'embedding-vs-traditional-benchmark-study',
+      'cross-modal-neural-representations-study',
+      'neural-foundation-model-robustness-study',
+      'neural-decoder-calibration-uncertainty-study',
     ]);
   });
 

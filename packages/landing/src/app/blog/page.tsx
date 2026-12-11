@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { categoryBadgeClass, tagBadgeClass } from './badges';
+import {
+  categoryBadgeClass,
+  provenanceBadgeClass,
+  provenanceLabel,
+  tagBadgeClass,
+} from './badges';
 import { getPosts, type Post } from '@/lib/blog';
 
 export const metadata: Metadata = {
   title: 'Blog',
   description:
-    'Example neuroscience studies you can run end-to-end in Universal Brain Studio — one protocol per recording modality: EEG, MEG, iEEG, fMRI and fNIRS.',
+    'Neuroscience, neural foundation models and reproducible research — technical articles and executable studies built on the Universal Brain model.',
   alternates: {
     canonical: '/blog/',
     types: { 'application/rss+xml': '/blog/rss.xml' },
@@ -15,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Blog — Universal Brain Extensions',
     description:
-      'Example neuroscience studies you can run end-to-end in Universal Brain Studio.',
+      'Technical articles, reproducible experiments and engineering insights exploring how neural foundation models can support computational neuroscience.',
     url: '/blog/',
   },
 };
@@ -30,6 +35,16 @@ const Meta = ({ post }: { post: Post }) => (
         {t}
       </span>
     ))}
+    {(() => {
+      const label = provenanceLabel(post);
+      return label ? (
+        <span
+          className={provenanceBadgeClass()}
+          title="Data provenance · acquisition · model execution">
+          {label}
+        </span>
+      ) : null;
+    })()}
     <span className="text-base-content/40 ml-auto font-mono text-xs">
       {[post.date, `${post.readingTime} min read`].filter(Boolean).join(' · ')}
     </span>
@@ -43,11 +58,13 @@ const BlogPage = () => {
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-20">
       <h1 className="text-base-content m-0 text-4xl leading-tight">
-        Studies you can run in the studio
+        Neuroscience, neural foundation models and reproducible research
       </h1>
       <p className="text-base-content/60 mt-3 text-lg">
-        Example protocols mapped onto the app&apos;s workspaces and engine
-        methods — from offline decoding studies to live-acquisition pipelines.
+        Technical articles, reproducible experiments and engineering insights
+        exploring how neural foundation models can support computational
+        neuroscience — every study ships with an executable notebook and an
+        honest account of what the evidence does and does not show.
       </p>
       <div className="mt-10 flex flex-col gap-4">
         {featured.map((p) => (

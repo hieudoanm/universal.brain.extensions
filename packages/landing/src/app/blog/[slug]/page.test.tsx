@@ -17,7 +17,7 @@ const renderPost = async (slug: string) => {
 describe('blog post page', () => {
   it('generateStaticParams covers every post', () => {
     const params = generateStaticParams();
-    expect(params).toHaveLength(17);
+    expect(params).toHaveLength(20);
     expect(params).toContainEqual({ slug: 'eeg-sleep-staging-study' });
   });
 

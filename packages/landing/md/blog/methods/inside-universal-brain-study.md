@@ -9,6 +9,13 @@ author: 'Hieu Doan'
 category: 'methods'
 tags: [eeg, architecture, embeddings, reproducibility]
 order: 9
+data_provenance: real
+acquisition: file-based
+model_execution: actual
+scientific_status: methodological
+dataset_name: 'EEG Motor Movement/Imagery Dataset (EEGMMIDB)'
+dataset_source: 'https://physionet.org/content/eegmmidb/'
+dataset_licence: 'ODC-By 1.0'
 notebook: 'methods/inside-universal-brain.ipynb'
 relatedArticles:
   [

@@ -8,7 +8,7 @@ describe('blog index', () => {
     render(<BlogPage />);
     expect(
       screen.getByRole('heading', {
-        name: /studies you can run in the studio/i,
+        name: /neuroscience, neural foundation models/i,
       })
     ).toBeTruthy();
     expect(

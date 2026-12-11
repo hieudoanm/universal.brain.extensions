@@ -1,9 +1,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-import { renderBodyHtml } from './docs';
+import { extractToc, renderBodyHtml, type DocHeading } from './docs';
 
 const BLOG_DIR = path.join(process.cwd(), 'md', 'blog');
+// Must match basePath in next.config.ts (GitHub Pages project site).
+const BASE_PATH =
+  process.env.NODE_ENV === 'production' ? '/universal.brain.extensions' : '';
 
 export interface Post {
   slug: string;
@@ -17,6 +20,12 @@ export interface Post {
   featured?: boolean;
   draft?: boolean;
   notebook?: string;
+  toc: DocHeading[];
+  dataProvenance?: string;
+  acquisition?: string;
+  modelExecution?: string;
+  scientificStatus?: string;
+  dataset?: { name?: string; source?: string; licence?: string };
   related: string[];
   readingTime: number;
   html: string;
@@ -94,6 +103,11 @@ const readPost = (filePath: string): Post => {
   // doesn't appear twice.
   const body = rawBody.replace(/^\s*#\s+[^\n]*\n+/, '');
   const order = data.order !== undefined ? Number(data.order) : undefined;
+  // Markdown image paths are site-absolute; add basePath for Pages.
+  const html = renderBodyHtml(body).replace(
+    /src="\/images\//g,
+    `src="${BASE_PATH}/images/`
+  );
   return {
     slug,
     title:
@@ -107,9 +121,19 @@ const readPost = (filePath: string): Post => {
     featured: data.featured === 'true',
     draft: data.draft === 'true',
     notebook: data.notebook,
+    dataProvenance: data.data_provenance,
+    acquisition: data.acquisition,
+    modelExecution: data.model_execution,
+    scientificStatus: data.scientific_status,
+    dataset: {
+      name: data.dataset_name,
+      source: data.dataset_source,
+      licence: data.dataset_licence,
+    },
     related: parseTags(data.relatedArticles),
     readingTime: readingTime(body),
-    html: renderBodyHtml(body),
+    html,
+    toc: extractToc(html),
   };
 };
 

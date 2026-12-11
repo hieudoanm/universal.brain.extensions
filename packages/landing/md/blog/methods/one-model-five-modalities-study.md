@@ -9,6 +9,13 @@ author: 'Hieu Doan'
 category: 'methods'
 tags: [modalities, architecture, reproducibility]
 order: 10
+data_provenance: synthetic
+acquisition: simulated
+model_execution: actual
+scientific_status: methodological
+dataset_name: 'Synthetic — generated inside the notebook'
+dataset_source: 'n/a'
+dataset_licence: 'n/a'
 notebook: 'methods/one-model-five-modalities.ipynb'
 relatedArticles:
   [
