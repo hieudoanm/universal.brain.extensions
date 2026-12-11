@@ -4,7 +4,7 @@ description:
   'A full Universal Brain Studio study: import an overnight EEG recording,
   encode it with the Universal Brain Model, and classify 30-second sleep stages
   end to end.'
-date: '2026-02-10'
+date: '2026-12-10'
 tags: [eeg, sleep, clinical]
 order: 2
 data_provenance: synthetic

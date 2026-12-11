@@ -3,7 +3,7 @@ title: 'Detecting seizures in intracranial EEG'
 description:
   'A clinical-style iEEG study in the studio: high-sampling-rate intracranial
   recordings, event-aligned windows, and a leakage-safe seizure detector.'
-date: '2026-02-12'
+date: '2026-12-10'
 tags: [ieeg, epilepsy, clinical]
 order: 4
 data_provenance: synthetic

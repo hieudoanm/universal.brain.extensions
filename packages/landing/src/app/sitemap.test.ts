@@ -35,6 +35,6 @@ describe('sitemap', () => {
     expect(urls).toContain(
       'https://hieudoanm.github.io/universal.brain.extensions/blog/eeg-sleep-staging-study/'
     );
-    expect(urls.filter((u) => u.includes('/blog/'))).toHaveLength(21);
+    expect(urls.filter((u) => u.includes('/blog/'))).toHaveLength(22);
   });
 });

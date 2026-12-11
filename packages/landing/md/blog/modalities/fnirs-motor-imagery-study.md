@@ -3,7 +3,7 @@ title: 'Classifying motor imagery from fNIRS'
 description:
   'The quietest modality in the set: near-infrared spectroscopy of haemoglobin
   concentration, encoded and decoded entirely inside the studio.'
-date: '2026-02-14'
+date: '2026-12-10'
 tags: [fnirs, motor-imagery, wearable]
 order: 6
 data_provenance: synthetic

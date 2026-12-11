@@ -3,7 +3,7 @@ title: 'Decoding task conditions from cortical fMRI'
 description:
   'Work with CIFTI timeseries in the studio: fsaverage cortical surfaces in the
   Brain Explorer, UB embeddings per TR, and condition decoding.'
-date: '2026-02-13'
+date: '2026-12-10'
 tags: [fmri, cifti, decoding]
 order: 5
 data_provenance: synthetic

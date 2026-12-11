@@ -35,7 +35,7 @@ describe('getPosts', () => {
     const eeg = posts[1];
     expect(eeg.title).toContain('sleep');
     expect(eeg.description).toBeTruthy();
-    expect(eeg.date).toBe('2026-02-10');
+    expect(eeg.date).toBe('2026-12-10');
     expect(eeg.tags).toEqual(['eeg', 'sleep', 'clinical']);
     expect(eeg.order).toBe(2);
     expect(posts[0].order).toBe(1);

@@ -3,7 +3,7 @@ title: 'Decoding typed sentences from MEG'
 description:
   'Reproduce the spirit of the announcement’s Brain2Qwerty demo inside the
   studio: encode MEG recordings and decode what the participant typed.'
-date: '2026-02-11'
+date: '2026-12-10'
 tags: [meg, decoding, bci]
 order: 3
 data_provenance: synthetic

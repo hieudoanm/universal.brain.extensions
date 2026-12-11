@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getPosts } from '@/lib/blog';
+import { pageCount } from './blog/PostList';
 import { getDocPages } from '@/lib/docs';
 
 export const dynamic = 'force-static';
@@ -23,6 +24,14 @@ const sitemap = (): MetadataRoute.Sitemap => [
     changeFrequency: 'weekly',
     priority: 0.6,
   },
+  ...Array.from(
+    { length: pageCount(getPosts().length) - 1 },
+    (_, i) => i + 2
+  ).map((n) => ({
+    url: `${SITE_URL}blog/page/${n}/`,
+    changeFrequency: 'weekly' as const,
+    priority: 0.5,
+  })),
   ...getPosts().map((p) => ({
     url: `${SITE_URL}blog/${p.slug}/`,
     lastModified: p.date,

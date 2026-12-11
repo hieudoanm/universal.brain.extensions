@@ -5,7 +5,7 @@ description:
   announcement — a reproducible scientific pipeline (Python SDK + CLI) at the
   core, and a local-first desktop Studio as the way researchers interact with
   it.'
-date: '2026-02-09'
+date: '2026-12-10'
 tags: [release, pipeline, studio]
 order: 1
 data_provenance: none

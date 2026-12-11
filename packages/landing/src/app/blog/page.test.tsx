@@ -24,6 +24,15 @@ describe('blog index', () => {
     expect(
       screen.getByRole('link', { name: /motor imagery from fnirs/i })
     ).toBeTruthy();
+    // page 1 shows the first PAGE_SIZE posts and pagination controls
+    expect(screen.getByText(/Showing 1–10 of 20 articles/)).toBeTruthy();
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /older/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /newer/i })).toBeNull();
+    // posts on page 2 are not rendered here
+    expect(
+      screen.queryByRole('link', { name: /calibration and uncertainty/i })
+    ).toBeNull();
   });
 });
 
